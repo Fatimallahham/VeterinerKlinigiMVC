@@ -123,6 +123,9 @@ public class RegisterModel : PageModel
 
             if (result.Succeeded)
             {
+                // Yeni kayıt olan kullanıcılara otomatik olarak "Üye" rolünü ata
+                await _userManager.AddToRoleAsync(user, "Üye");
+
                 _logger.LogInformation(
                     "User created a new account with password.");
 

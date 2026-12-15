@@ -66,6 +66,13 @@
                       class="text-danger"></span>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="ClinicId" class="form-label">Klinik</label>
+                <select asp-for="ClinicId" asp-items="ViewBag.Clinics" class="form-select">
+                    <option value="">-- Klinik Seçiniz --</option>
+                </select>
+            </div>
+
             <div class="form-check mb-3">
                 <input asp-for="IsActive"
                        class="form-check-input" />

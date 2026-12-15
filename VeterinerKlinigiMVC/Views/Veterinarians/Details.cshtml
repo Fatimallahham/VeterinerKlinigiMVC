@@ -1,0 +1,70 @@
+@model VeterinerKlinigiMVC.Models.Veterinarian
+
+@{
+    ViewData["Title"] = "Veteriner Detayları";
+}
+
+<h1>Dr. @Model.FullName</h1>
+<hr />
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Ad Soyad</dt>
+            <dd class="col-sm-9">@Model.FullName</dd>
+
+            <dt class="col-sm-3">Uzmanlık Alanı</dt>
+            <dd class="col-sm-9">@Model.Specialty</dd>
+
+            <dt class="col-sm-3">Klinik</dt>
+            <dd class="col-sm-9">@(Model.Clinic?.Name ?? "-")</dd>
+
+            <dt class="col-sm-3">Telefon</dt>
+            <dd class="col-sm-9">@(Model.Phone ?? "-")</dd>
+
+            <dt class="col-sm-3">E-posta</dt>
+            <dd class="col-sm-9">@(Model.Email ?? "-")</dd>
+
+            <dt class="col-sm-3">Durum</dt>
+            <dd class="col-sm-9">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
+
+            <dt class="col-sm-3">Verdiği Hizmetler</dt>
+            <dd class="col-sm-9">
+                @if (Model.VeterinarianServices.Any())
+                {
+                    foreach (var vs in Model.VeterinarianServices)
+                    {
+                        <span class="badge bg-info text-dark me-1">@vs.Service?.Name</span>
+                    }
+                }
+                else
+                {
+                    <span class="text-muted">Atanmış hizmet yok.</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Müsaitlik Saatleri</dt>
+            <dd class="col-sm-9">
+                @if (Model.Availabilities.Any())
+                {
+                    <ul class="mb-0">
+                        @foreach (var a in Model.Availabilities.OrderBy(x => x.DayOfWeek).ThenBy(x => x.StartTime))
+                        {
+                            <li>@a.DayOfWeek.ToTurkishDayName(): @a.StartTime.ToString(@"hh\:mm") - @a.EndTime.ToString(@"hh\:mm")</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span class="text-muted">Müsaitlik saati tanımlanmamış.</span>
+                }
+            </dd>
+        </dl>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Düzenle</a>
+    <a asp-action="ManageAvailability" asp-route-id="@Model.Id" class="btn btn-primary">Müsaitlik Yönet</a>
+    <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+</div>

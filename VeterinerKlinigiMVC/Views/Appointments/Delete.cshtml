@@ -1,0 +1,18 @@
+@model VeterinerKlinigiMVC.Models.Dtos.AppointmentDto
+
+@{
+    ViewData["Title"] = "Randevu Sil";
+}
+
+<h1>Randevuyu Sil</h1>
+<hr />
+
+<div class="alert alert-danger">
+    <strong>@Model.PetName</strong> için <strong>@Model.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</strong> tarihindeki <strong>@Model.ServiceName</strong> randevusunu silmek istediğinize emin misiniz?
+</div>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+</form>
+

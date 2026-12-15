@@ -5,71 +5,54 @@
 }
 
 <h1>Evcil Hayvan Ekle</h1>
-
 <hr />
 
 <div class="row">
     <div class="col-md-6">
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-        <form asp-action="Create" method="post">
-
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger"></div>
-
-            <!-- Hayvan Adı -->
             <div class="form-group mb-3">
-                <label asp-for="Name" class="control-label">
-                    Hayvan Adı
-                </label>
+                <label asp-for="Name" class="form-label"></label>
                 <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name"
-                      class="text-danger"></span>
+                <span asp-validation-for="Name" class="text-danger"></span>
             </div>
 
-            <!-- Hayvan Türü -->
             <div class="form-group mb-3">
-                <label asp-for="Species" class="control-label">
-                    Tür
-                </label>
-                <input asp-for="Species" class="form-control" />
-                <span asp-validation-for="Species"
-                      class="text-danger"></span>
+                <label asp-for="Species" class="form-label"></label>
+                <input asp-for="Species" class="form-control" placeholder="Örn: Kedi, Köpek, Kuş" />
+                <span asp-validation-for="Species" class="text-danger"></span>
             </div>
 
-            <!-- Hayvan Irkı -->
             <div class="form-group mb-3">
-                <label asp-for="Breed" class="control-label">
-                    Irk
-                </label>
-                <input asp-for="Breed" class="form-control" />
-                <span asp-validation-for="Breed"
-                      class="text-danger"></span>
+                <label asp-for="Breed" class="form-label"></label>
+                <input asp-for="Breed" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
+                <span asp-validation-for="Breed" class="text-danger"></span>
             </div>
 
-            <!-- Doğum Tarihi -->
             <div class="form-group mb-3">
-                <label asp-for="BirthDate" class="control-label">
-                    Doğum Tarihi
-                </label>
-                <input asp-for="BirthDate"
-                       type="date"
-                       class="form-control" />
-                <span asp-validation-for="BirthDate"
-                      class="text-danger"></span>
+                <label asp-for="BirthDate" class="form-label"></label>
+                <input asp-for="BirthDate" type="date" class="form-control" />
+                <span asp-validation-for="BirthDate" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Weight" class="form-label"></label>
+                <input asp-for="Weight" type="number" step="0.1" min="0.1" max="200" class="form-control" />
+                <span asp-validation-for="Weight" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="form-label">Fotoğraf (İsteğe Bağlı)</label>
+                <input type="file" name="photoFile" accept="image/*" class="form-control" />
+                @Html.ValidationMessage("photoFile", "", new { @class = "text-danger" })
             </div>
 
             <div class="form-group">
-                <button type="submit" class="btn btn-primary">
-                    Kaydet
-                </button>
-
-                <a asp-action="Index" class="btn btn-secondary">
-                    Listeye Dön
-                </a>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
             </div>
-
         </form>
-
     </div>
 </div>
 

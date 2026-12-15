@@ -1,0 +1,31 @@
+@model VeterinerKlinigiMVC.Models.Clinic
+
+@{
+    ViewData["Title"] = "Klinik Detayları";
+}
+
+<h1>@Model.Name</h1>
+<hr />
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Adres</dt>
+            <dd class="col-sm-9">@Model.Address</dd>
+            <dt class="col-sm-3">Telefon</dt>
+            <dd class="col-sm-9">@(Model.Phone ?? "-")</dd>
+            <dt class="col-sm-3">E-posta</dt>
+            <dd class="col-sm-9">@(Model.Email ?? "-")</dd>
+            <dt class="col-sm-3">Çalışma Günleri</dt>
+            <dd class="col-sm-9">@Model.WorkingDays</dd>
+            <dt class="col-sm-3">Çalışma Saatleri</dt>
+            <dd class="col-sm-9">@Model.OpeningTime.ToString(@"hh\:mm") - @Model.ClosingTime.ToString(@"hh\:mm")</dd>
+            <dt class="col-sm-3">Açıklama</dt>
+            <dd class="col-sm-9">@(Model.Description ?? "-")</dd>
+        </dl>
+    </div>
+</div>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Düzenle</a>
+<a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+

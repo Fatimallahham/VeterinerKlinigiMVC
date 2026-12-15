@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigiMVC.Models;
 
 namespace VeterinerKlinigiMVC.Data
@@ -47,8 +48,7 @@ namespace VeterinerKlinigiMVC.Data
             if (string.IsNullOrWhiteSpace(email) ||
                 string.IsNullOrWhiteSpace(password))
             {
-                throw new InvalidOperationException(
-                    "Admin bilgileri bulunamadı.");
+                return;
             }
 
             var admin = await userManager.FindByEmailAsync(email);
@@ -82,6 +82,53 @@ namespace VeterinerKlinigiMVC.Data
                     admin, "Admin");
 
                 CheckResult(result);
+            }
+        }
+
+        public static async Task SeedSampleDataAsync(
+            IServiceProvider serviceProvider)
+        {
+            var context = serviceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            // Varsayılan klinik tanımla (yoksa)
+            Clinic defaultClinic;
+            if (!await context.Clinics.AnyAsync())
+            {
+                defaultClinic = new Clinic
+                {
+                    Name = "Sakarya Merkez Veteriner Kliniği",
+                    Address = "Serdivan, Sakarya",
+                    Phone = "0264 000 00 00",
+                    Email = "info@sakaryaveteriner.local",
+                    OpeningTime = new TimeSpan(9, 0, 0),
+                    ClosingTime = new TimeSpan(18, 0, 0),
+                    WorkingDays = "Pazartesi - Cumartesi",
+                    Description = "Küçük hayvan, aşı, cerrahi ve bakım hizmetleri sunan merkez veteriner kliniği.",
+                    IsActive = true
+                };
+                context.Clinics.Add(defaultClinic);
+                await context.SaveChangesAsync();
+            }
+            else
+            {
+                defaultClinic = await context.Clinics.OrderBy(c => c.Id).FirstAsync();
+            }
+
+            // Temel hizmetler yoksa örnek hizmetleri ekle
+            if (!await context.Services.AnyAsync())
+            {
+                var sampleServices = new List<Service>
+                {
+                    new() { Name = "Genel Muayene", Description = "Detaylı fiziksel kontrol ve sağlık değerlendirmesi.", Duration = 30, Price = 600, IsActive = true, ClinicId = defaultClinic.Id },
+                    new() { Name = "Aşı Uygulaması", Description = "Kuduz, karma, lösemi ve parazit aşısı uygulamaları.", Duration = 20, Price = 450, IsActive = true, ClinicId = defaultClinic.Id },
+                    new() { Name = "Kısırlaştırma", Description = "Ameliyat öncesi kontrol ve kısırlaştırma operasyonu.", Duration = 90, Price = 3500, IsActive = true, ClinicId = defaultClinic.Id },
+                    new() { Name = "Diş Temizliği", Description = "Ultrasonik diş taşı temizliği ve ağız bakımı.", Duration = 45, Price = 1500, IsActive = true, ClinicId = defaultClinic.Id },
+                    new() { Name = "Tıraş ve Bakım", Description = "Tüy bakımı, tırnak kesimi ve hijyenik bakım.", Duration = 60, Price = 800, IsActive = true, ClinicId = defaultClinic.Id }
+                };
+
+                context.Services.AddRange(sampleServices);
+                await context.SaveChangesAsync();
             }
         }
 

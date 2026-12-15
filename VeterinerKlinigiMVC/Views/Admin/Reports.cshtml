@@ -1,0 +1,74 @@
+@model VeterinerKlinigiMVC.Models.Dtos.RevenueReportSummaryDto
+
+@{
+    ViewData["Title"] = "Ciro ve Randevu Raporu";
+}
+
+<h1>Hizmet Türüne Göre Randevu ve Ciro Raporu</h1>
+<hr />
+
+<form method="get" class="row g-3 mb-4">
+    <div class="col-md-4">
+        <label class="form-label">Başlangıç Tarihi</label>
+        <input type="date" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Bitiş Tarihi</label>
+        <input type="date" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-md-4 d-flex align-items-end gap-2">
+        <button type="submit" class="btn btn-primary">Filtrele</button>
+        <a asp-action="Reports" class="btn btn-secondary">Temizle</a>
+    </div>
+</form>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="alert alert-info mb-0">
+            <strong>Toplam Geçerli Randevu:</strong> @Model.GrandTotalAppointments
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="alert alert-success mb-0">
+            <strong>Toplam Onaylı / Tamamlanan Ciro:</strong> @Model.GrandTotalRevenue.ToString("N2") TL
+        </div>
+    </div>
+</div>
+
+@if (!Model.ByService.Any())
+{
+    <div class="alert alert-warning">Seçilen tarih aralığında raporlanacak randevu bulunamadı.</div>
+}
+else
+{
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Hizmet Adı</th>
+                <th>Toplam Randevu</th>
+                <th>Bekleyen</th>
+                <th>Onaylanan</th>
+                <th>Tamamlanan</th>
+                <th>Toplam Ciro (TL)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.ByService)
+            {
+                <tr>
+                    <td class="fw-semibold">@row.ServiceName</td>
+                    <td>@row.TotalAppointments</td>
+                    <td>@row.PendingAppointments</td>
+                    <td>@row.ApprovedAppointments</td>
+                    <td>@row.CompletedAppointments</td>
+                    <td class="fw-bold text-success">@row.TotalRevenue.ToString("N2") TL</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<p class="small text-muted">
+    REST API ucu: <code>GET /api/reports/revenue</code>
+</p>
+

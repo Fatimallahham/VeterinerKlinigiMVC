@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using VeterinerKlinigiMVC.Models;
 using VeterinerKlinigiMVC.Data;
+using VeterinerKlinigiMVC.Models;
 
 namespace VeterinerKlinigiMVC.Controllers
 {
@@ -19,7 +20,12 @@ namespace VeterinerKlinigiMVC.Controllers
         // GET: Services
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Services.ToListAsync());
+            var services = await _context.Services
+                .Include(s => s.Clinic)
+                .OrderBy(s => s.Name)
+                .ToListAsync();
+
+            return View(services);
         }
 
         // GET: Services/Details/5
@@ -29,6 +35,9 @@ namespace VeterinerKlinigiMVC.Controllers
                 return NotFound();
 
             var service = await _context.Services
+                .Include(s => s.Clinic)
+                .Include(s => s.VeterinarianServices)
+                    .ThenInclude(vs => vs.Veterinarian)
                 .FirstOrDefaultAsync(s => s.Id == id);
 
             if (service == null)
@@ -38,26 +47,28 @@ namespace VeterinerKlinigiMVC.Controllers
         }
 
         // GET: Services/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            return View(new Service());
+            await LoadClinicsAsync();
+            return View(new Service { Duration = 30, IsActive = true });
         }
 
         // POST: Services/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("Name,Description,Duration,Price,IsActive")]
-            Service service)
+            [Bind("Name,Description,Duration,Price,IsActive,ClinicId")] Service service)
         {
             if (ModelState.IsValid)
             {
                 _context.Services.Add(service);
                 await _context.SaveChangesAsync();
 
+                TempData["SuccessMessage"] = $"'{service.Name}' hizmeti eklendi.";
                 return RedirectToAction(nameof(Index));
             }
 
+            await LoadClinicsAsync(service.ClinicId);
             return View(service);
         }
 
@@ -68,10 +79,10 @@ namespace VeterinerKlinigiMVC.Controllers
                 return NotFound();
 
             var service = await _context.Services.FindAsync(id);
-
             if (service == null)
                 return NotFound();
 
+            await LoadClinicsAsync(service.ClinicId);
             return View(service);
         }
 
@@ -80,14 +91,12 @@ namespace VeterinerKlinigiMVC.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("Id,Name,Description,Duration,Price,IsActive")]
-            Service service)
+            [Bind("Id,Name,Description,Duration,Price,IsActive,ClinicId")] Service service)
         {
             if (id != service.Id)
                 return NotFound();
 
             var existingService = await _context.Services.FindAsync(id);
-
             if (existingService == null)
                 return NotFound();
 
@@ -98,22 +107,15 @@ namespace VeterinerKlinigiMVC.Controllers
                 existingService.Duration = service.Duration;
                 existingService.Price = service.Price;
                 existingService.IsActive = service.IsActive;
+                existingService.ClinicId = service.ClinicId;
 
-                try
-                {
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ServiceExists(id))
-                        return NotFound();
+                await _context.SaveChangesAsync();
 
-                    throw;
-                }
-
+                TempData["SuccessMessage"] = $"'{existingService.Name}' hizmeti güncellendi.";
                 return RedirectToAction(nameof(Index));
             }
 
+            await LoadClinicsAsync(service.ClinicId);
             return View(service);
         }
 
@@ -124,6 +126,7 @@ namespace VeterinerKlinigiMVC.Controllers
                 return NotFound();
 
             var service = await _context.Services
+                .Include(s => s.Clinic)
                 .FirstOrDefaultAsync(s => s.Id == id);
 
             if (service == null)
@@ -137,20 +140,33 @@ namespace VeterinerKlinigiMVC.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var service = await _context.Services.FindAsync(id);
+            var service = await _context.Services
+                .Include(s => s.Appointments)
+                .FirstOrDefaultAsync(s => s.Id == id);
 
             if (service == null)
                 return NotFound();
 
+            if (service.Appointments.Any())
+            {
+                TempData["ErrorMessage"] = "Bu hizmete ait randevu kayıtları bulunduğu için silinemez. Bunun yerine pasif hale getirebilirsiniz.";
+                return RedirectToAction(nameof(Index));
+            }
+
             _context.Services.Remove(service);
             await _context.SaveChangesAsync();
 
+            TempData["SuccessMessage"] = "Hizmet silindi.";
             return RedirectToAction(nameof(Index));
         }
 
-        private bool ServiceExists(int id)
+        private async Task LoadClinicsAsync(int? selectedId = null)
         {
-            return _context.Services.Any(s => s.Id == id);
+            var clinics = await _context.Clinics
+                .OrderBy(c => c.Name)
+                .ToListAsync();
+
+            ViewBag.Clinics = new SelectList(clinics, "Id", "Name", selectedId);
         }
     }
 }

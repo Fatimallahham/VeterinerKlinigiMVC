@@ -1,0 +1,34 @@
+@model VeterinerKlinigiMVC.Models.Vaccination
+
+@{
+    ViewData["Title"] = "Aşı Kaydı Detayı";
+}
+
+<h1>Aşı Kaydı Detayı</h1>
+<hr />
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Evcil Hayvan</dt>
+            <dd class="col-sm-9">@Model.Pet?.Name (@Model.Pet?.Species)</dd>
+            <dt class="col-sm-3">Aşı Adı</dt>
+            <dd class="col-sm-9">@Model.VaccineName</dd>
+            <dt class="col-sm-3">Yapıldığı Tarih</dt>
+            <dd class="col-sm-9">@Model.DateAdministered.ToString("dd.MM.yyyy")</dd>
+            <dt class="col-sm-3">Sonraki Doz Tarihi</dt>
+            <dd class="col-sm-9">@(Model.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</dd>
+            <dt class="col-sm-3">Uygulayan Hekim</dt>
+            <dd class="col-sm-9">@(Model.Veterinarian?.FullName ?? "-")</dd>
+            <dt class="col-sm-3">Notlar</dt>
+            <dd class="col-sm-9">@(Model.Notes ?? "-")</dd>
+        </dl>
+    </div>
+</div>
+
+@if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+{
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Düzenle</a>
+}
+<a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+

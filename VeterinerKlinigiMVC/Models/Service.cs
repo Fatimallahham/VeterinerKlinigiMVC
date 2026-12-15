@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace VeterinerKlinigiMVC.Models
 {
@@ -8,11 +9,11 @@ namespace VeterinerKlinigiMVC.Models
         public int Id { get; set; }
 
         [Required(ErrorMessage = "Hizmet adı zorunludur.")]
-        [StringLength(100)]
+        [StringLength(100, ErrorMessage = "Hizmet adı en fazla 100 karakter olabilir.")]
         [Display(Name = "Hizmet Adı")]
         public string Name { get; set; } = string.Empty;
 
-        [StringLength(500)]
+        [StringLength(500, ErrorMessage = "Açıklama en fazla 500 karakter olabilir.")]
         [Display(Name = "Açıklama")]
         public string? Description { get; set; }
 
@@ -29,5 +30,17 @@ namespace VeterinerKlinigiMVC.Models
 
         [Display(Name = "Aktif Mi?")]
         public bool IsActive { get; set; } = true;
+
+        [Display(Name = "Klinik")]
+        public int? ClinicId { get; set; }
+
+        [ValidateNever]
+        public Clinic? Clinic { get; set; }
+
+        [ValidateNever]
+        public ICollection<VeterinarianService> VeterinarianServices { get; set; } = new List<VeterinarianService>();
+
+        [ValidateNever]
+        public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
     }
 }

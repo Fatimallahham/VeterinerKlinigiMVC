@@ -1,0 +1,39 @@
+@model VeterinerKlinigiMVC.Models.Veterinarian
+
+@{
+    ViewData["Title"] = "Veteriner Sil";
+}
+
+<h1>Veteriner Hekimi Sil</h1>
+<hr />
+
+<div class="alert alert-danger">
+    <strong>Dr. @Model.FullName</strong> kaydını silmek istediğinize emin misiniz?
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Ad Soyad</dt>
+            <dd class="col-sm-9">@Model.FullName</dd>
+
+            <dt class="col-sm-3">Uzmanlık Alanı</dt>
+            <dd class="col-sm-9">@Model.Specialty</dd>
+
+            <dt class="col-sm-3">Klinik</dt>
+            <dd class="col-sm-9">@(Model.Clinic?.Name ?? "-")</dd>
+
+            <dt class="col-sm-3">Telefon</dt>
+            <dd class="col-sm-9">@(Model.Phone ?? "-")</dd>
+
+            <dt class="col-sm-3">E-posta</dt>
+            <dd class="col-sm-9">@(Model.Email ?? "-")</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+</form>

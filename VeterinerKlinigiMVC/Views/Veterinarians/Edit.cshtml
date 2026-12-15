@@ -1,0 +1,74 @@
+@model VeterinerKlinigiMVC.Models.Veterinarian
+
+@{
+    ViewData["Title"] = "Veteriner Düzenle";
+}
+
+<h1>Veteriner Düzenle</h1>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Specialty" class="form-label"></label>
+                <input asp-for="Specialty" class="form-control" />
+                <span asp-validation-for="Specialty" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ClinicId" class="form-label"></label>
+                <select asp-for="ClinicId" asp-items="ViewBag.Clinics" class="form-select">
+                    <option value="">-- Klinik Seçiniz --</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="UserId" class="form-label">Bağlı Kullanıcı Hesabı</label>
+                <select asp-for="UserId" asp-items="ViewBag.Users" class="form-select">
+                    <option value="">-- Kullanıcı Seçilmedi --</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Verdiği Hizmetler</label>
+                <select name="serviceIds" asp-items="ViewBag.Services" class="form-select" multiple size="5"></select>
+                <small class="text-muted">Ctrl ile birden fazla hizmet seçebilirsiniz.</small>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Aktif</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Güncelle</button>
+            <a asp-action="ManageAvailability" asp-route-id="@Model.Id" class="btn btn-outline-primary">Müsaitlik Saatleri</a>
+            <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

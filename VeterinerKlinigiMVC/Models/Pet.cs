@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace VeterinerKlinigiMVC.Models
@@ -27,11 +28,27 @@ namespace VeterinerKlinigiMVC.Models
         [Display(Name = "Doğum Tarihi")]
         public DateTime BirthDate { get; set; }
 
+        [Required(ErrorMessage = "Kilo bilgisi zorunludur.")]
+        [Range(0.1, 200.0, ErrorMessage = "Kilo 0.1 ile 200 kg arasında olmalıdır.")]
+        [Column(TypeName = "decimal(6,2)")]
+        [Display(Name = "Kilo (kg)")]
+        public decimal Weight { get; set; } = 1.0m;
+
+        [StringLength(300)]
+        [Display(Name = "Fotoğraf")]
+        public string? PhotoPath { get; set; }
+
         [ValidateNever]
         public string OwnerId { get; set; } = string.Empty;
 
         [ValidateNever]
         public ApplicationUser Owner { get; set; } = null!;
+
+        [ValidateNever]
+        public ICollection<Vaccination> Vaccinations { get; set; } = new List<Vaccination>();
+
+        [ValidateNever]
+        public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 
         public IEnumerable<ValidationResult> Validate(
             ValidationContext validationContext)

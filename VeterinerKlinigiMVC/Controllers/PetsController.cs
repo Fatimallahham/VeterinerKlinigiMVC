@@ -1,185 +1,302 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using VeterinerKlinigiMVC.Models;
 using VeterinerKlinigiMVC.Data;
+using VeterinerKlinigiMVC.Models;
 
-namespace VeterinerKlinigiMVC.Controllers;
-
-[Authorize]
-public class PetsController : Controller
+namespace VeterinerKlinigiMVC.Controllers
 {
-    private readonly ApplicationDbContext _context;
-    private readonly UserManager<ApplicationUser> _userManager;
-
-    public PetsController(
-        ApplicationDbContext context,
-        UserManager<ApplicationUser> userManager)
+    [Authorize]
+    public class PetsController : Controller
     {
-        _context = context;
-        _userManager = userManager;
-    }
+        private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IWebHostEnvironment _environment;
 
-    // Kullanıcının kendi hayvanlarını listeleme
-    public async Task<IActionResult> Index()
-    {
-        var userId = _userManager.GetUserId(User);
+        private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+        private const long MaxPhotoBytes = 5 * 1024 * 1024; // 5 MB
 
-        var pets = await _context.Pets
-            .Where(p => p.OwnerId == userId)
-            .ToListAsync();
-
-        return View(pets);
-    }
-
-    // Hayvan detayları
-    public async Task<IActionResult> Details(int? id)
-    {
-        var userId = _userManager.GetUserId(User);
-
-        var pet = await _context.Pets
-            .FirstOrDefaultAsync(p =>
-                p.Id == id && p.OwnerId == userId);
-
-        if (pet == null)
+        public PetsController(
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IWebHostEnvironment environment)
         {
-            return NotFound();
+            _context = context;
+            _userManager = userManager;
+            _environment = environment;
         }
 
-        return View(pet);
-    }
+        private bool IsStaff => User.IsInRole("Admin") || User.IsInRole("Veteriner");
 
-    // GET: Hayvan ekleme
-    public IActionResult Create()
-    {
-        return View();
-    }
-
-    // POST: Hayvan ekleme
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(
-        [Bind("Name,Species,Breed,BirthDate")] Pet pet)
-    {
-        var userId = _userManager.GetUserId(User);
-
-        if (userId == null)
+        // Kullanıcının kendi hayvanlarını (Admin/Veteriner tüm hayvanları) listeleme
+        public async Task<IActionResult> Index()
         {
-            return Challenge();
+            var userId = _userManager.GetUserId(User);
+
+            var query = _context.Pets
+                .Include(p => p.Owner)
+                .Include(p => p.Vaccinations)
+                .AsQueryable();
+
+            if (!IsStaff)
+            {
+                query = query.Where(p => p.OwnerId == userId);
+            }
+
+            var pets = await query
+                .OrderBy(p => p.Name)
+                .ToListAsync();
+
+            return View(pets);
         }
 
-        pet.OwnerId = userId;
-
-        ModelState.Remove(nameof(Pet.OwnerId));
-        ModelState.Remove(nameof(Pet.Owner));
-
-        if (ModelState.IsValid)
+        // Hayvan detayları (aşı ve randevu geçmişiyle birlikte)
+        public async Task<IActionResult> Details(int? id)
         {
-            _context.Pets.Add(pet);
+            if (id == null)
+                return NotFound();
+
+            var userId = _userManager.GetUserId(User);
+
+            var query = _context.Pets
+                .Include(p => p.Owner)
+                .Include(p => p.Vaccinations)
+                    .ThenInclude(v => v.Veterinarian)
+                .Include(p => p.Appointments)
+                    .ThenInclude(a => a.Service)
+                .Include(p => p.Appointments)
+                    .ThenInclude(a => a.Veterinarian)
+                .Where(p => p.Id == id);
+
+            if (!IsStaff)
+            {
+                query = query.Where(p => p.OwnerId == userId);
+            }
+
+            var pet = await query.FirstOrDefaultAsync();
+
+            if (pet == null)
+                return NotFound();
+
+            return View(pet);
+        }
+
+        // GET: Hayvan ekleme
+        public IActionResult Create()
+        {
+            return View(new Pet { BirthDate = DateTime.Today.AddYears(-1), Weight = 3.0m });
+        }
+
+        // POST: Hayvan ekleme
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(
+            [Bind("Name,Species,Breed,BirthDate,Weight")] Pet pet,
+            IFormFile? photoFile)
+        {
+            var userId = _userManager.GetUserId(User);
+            if (userId == null)
+                return Challenge();
+
+            pet.OwnerId = userId;
+
+            ModelState.Remove(nameof(Pet.OwnerId));
+            ModelState.Remove(nameof(Pet.Owner));
+
+            if (photoFile != null && photoFile.Length > 0)
+            {
+                var (savedPath, error) = await SavePhotoAsync(photoFile);
+                if (error != null)
+                {
+                    ModelState.AddModelError("photoFile", error);
+                }
+                else
+                {
+                    pet.PhotoPath = savedPath;
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                _context.Pets.Add(pet);
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] = $"'{pet.Name}' başarıyla kaydedildi.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(pet);
+        }
+
+        // GET: Hayvan düzenleme
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null)
+                return NotFound();
+
+            var userId = _userManager.GetUserId(User);
+
+            var query = _context.Pets.Where(p => p.Id == id);
+            if (!User.IsInRole("Admin"))
+            {
+                query = query.Where(p => p.OwnerId == userId);
+            }
+
+            var pet = await query.FirstOrDefaultAsync();
+            if (pet == null)
+                return NotFound();
+
+            return View(pet);
+        }
+
+        // POST: Hayvan düzenleme
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id,
+            [Bind("Id,Name,Species,Breed,BirthDate,Weight")] Pet pet,
+            IFormFile? photoFile)
+        {
+            if (id != pet.Id)
+                return NotFound();
+
+            var userId = _userManager.GetUserId(User);
+
+            var query = _context.Pets.Where(p => p.Id == id);
+            if (!User.IsInRole("Admin"))
+            {
+                query = query.Where(p => p.OwnerId == userId);
+            }
+
+            var existingPet = await query.FirstOrDefaultAsync();
+            if (existingPet == null)
+                return NotFound();
+
+            ModelState.Remove(nameof(Pet.OwnerId));
+            ModelState.Remove(nameof(Pet.Owner));
+
+            if (photoFile != null && photoFile.Length > 0)
+            {
+                var (savedPath, error) = await SavePhotoAsync(photoFile);
+                if (error != null)
+                {
+                    ModelState.AddModelError("photoFile", error);
+                }
+                else
+                {
+                    DeletePhotoIfExists(existingPet.PhotoPath);
+                    existingPet.PhotoPath = savedPath;
+                }
+            }
+
+            if (ModelState.IsValid)
+            {
+                existingPet.Name = pet.Name;
+                existingPet.Species = pet.Species;
+                existingPet.Breed = pet.Breed;
+                existingPet.BirthDate = pet.BirthDate;
+                existingPet.Weight = pet.Weight;
+
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] = $"'{existingPet.Name}' bilgileri güncellendi.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            pet.PhotoPath = existingPet.PhotoPath;
+            return View(pet);
+        }
+
+        // GET: Hayvan silme
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+                return NotFound();
+
+            var userId = _userManager.GetUserId(User);
+
+            var query = _context.Pets
+                .Include(p => p.Owner)
+                .Where(p => p.Id == id);
+
+            if (!User.IsInRole("Admin"))
+            {
+                query = query.Where(p => p.OwnerId == userId);
+            }
+
+            var pet = await query.FirstOrDefaultAsync();
+            if (pet == null)
+                return NotFound();
+
+            return View(pet);
+        }
+
+        // POST: Hayvan silme
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+
+            var query = _context.Pets
+                .Include(p => p.Appointments)
+                .Where(p => p.Id == id);
+
+            if (!User.IsInRole("Admin"))
+            {
+                query = query.Where(p => p.OwnerId == userId);
+            }
+
+            var pet = await query.FirstOrDefaultAsync();
+            if (pet == null)
+                return NotFound();
+
+            if (pet.Appointments.Any())
+            {
+                _context.Appointments.RemoveRange(pet.Appointments);
+            }
+
+            DeletePhotoIfExists(pet.PhotoPath);
+            _context.Pets.Remove(pet);
             await _context.SaveChangesAsync();
 
+            TempData["SuccessMessage"] = "Evcil hayvan kaydı silindi.";
             return RedirectToAction(nameof(Index));
         }
 
-        return View(pet);
-    }
-
-    // GET: Hayvan düzenleme
-    public async Task<IActionResult> Edit(int? id)
-    {
-        var userId = _userManager.GetUserId(User);
-
-        var pet = await _context.Pets
-            .FirstOrDefaultAsync(p =>
-                p.Id == id && p.OwnerId == userId);
-
-        if (pet == null)
+        private async Task<(string? Path, string? Error)> SavePhotoAsync(IFormFile file)
         {
-            return NotFound();
+            if (file.Length > MaxPhotoBytes)
+                return (null, "Fotoğraf boyutu en fazla 5 MB olabilir.");
+
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!AllowedExtensions.Contains(extension))
+                return (null, "Yalnızca .jpg, .jpeg, .png, .webp veya .gif dosyaları yüklenebilir.");
+
+            var uploadsFolder = Path.Combine(_environment.WebRootPath, "uploads", "pets");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var fullPath = Path.Combine(uploadsFolder, fileName);
+
+            await using var stream = new FileStream(fullPath, FileMode.Create);
+            await file.CopyToAsync(stream);
+
+            return ($"/uploads/pets/{fileName}", null);
         }
 
-        return View(pet);
-    }
-
-    // POST: Hayvan düzenleme
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(
-        int id,
-        [Bind("Id,Name,Species,Breed,BirthDate")] Pet pet)
-    {
-        if (id != pet.Id)
+        private void DeletePhotoIfExists(string? relativePath)
         {
-            return NotFound();
+            if (string.IsNullOrWhiteSpace(relativePath))
+                return;
+
+            var trimmed = relativePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+            var fullPath = Path.Combine(_environment.WebRootPath, trimmed);
+            if (System.IO.File.Exists(fullPath))
+            {
+                System.IO.File.Delete(fullPath);
+            }
         }
-
-        var userId = _userManager.GetUserId(User);
-
-        var existingPet = await _context.Pets
-            .FirstOrDefaultAsync(p =>
-                p.Id == id && p.OwnerId == userId);
-
-        if (existingPet == null)
-        {
-            return NotFound();
-        }
-
-        ModelState.Remove(nameof(Pet.OwnerId));
-        ModelState.Remove(nameof(Pet.Owner));
-
-        if (ModelState.IsValid)
-        {
-            existingPet.Name = pet.Name;
-            existingPet.Species = pet.Species;
-            existingPet.Breed = pet.Breed;
-            existingPet.BirthDate = pet.BirthDate;
-
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction(nameof(Index));
-        }
-
-        return View(pet);
-    }
-
-    // GET: Hayvan silme
-    public async Task<IActionResult> Delete(int? id)
-    {
-        var userId = _userManager.GetUserId(User);
-
-        var pet = await _context.Pets
-            .FirstOrDefaultAsync(p =>
-                p.Id == id && p.OwnerId == userId);
-
-        if (pet == null)
-        {
-            return NotFound();
-        }
-
-        return View(pet);
-    }
-
-    // POST: Hayvan silme
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-        var userId = _userManager.GetUserId(User);
-
-        var pet = await _context.Pets
-            .FirstOrDefaultAsync(p =>
-                p.Id == id && p.OwnerId == userId);
-
-        if (pet == null)
-        {
-            return NotFound();
-        }
-
-        _context.Pets.Remove(pet);
-        await _context.SaveChangesAsync();
-
-        return RedirectToAction(nameof(Index));
     }
 }

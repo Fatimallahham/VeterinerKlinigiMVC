@@ -1,0 +1,73 @@
+@model VeterinerKlinigiMVC.Models.Veterinarian
+
+@{
+    ViewData["Title"] = "Veteriner Ekle";
+}
+
+<h1>Veteriner Ekle</h1>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Specialty" class="form-label"></label>
+                <input asp-for="Specialty" class="form-control" placeholder="Örn: Küçük Hayvan, Cerrahi, Dermatoloji" />
+                <span asp-validation-for="Specialty" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ClinicId" class="form-label"></label>
+                <select asp-for="ClinicId" asp-items="ViewBag.Clinics" class="form-select">
+                    <option value="">-- Klinik Seçiniz --</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="UserId" class="form-label">Bağlı Kullanıcı Hesabı (Veteriner Girişi İçin)</label>
+                <select asp-for="UserId" asp-items="ViewBag.Users" class="form-select">
+                    <option value="">-- İsteğe Bağlı: Kullanıcı Seçiniz --</option>
+                </select>
+                <small class="text-muted">Seçilen kullanıcıya otomatik olarak 'Veteriner' rolü tanımlanır.</small>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Verdiği Hizmetler</label>
+                <select name="serviceIds" asp-items="ViewBag.Services" class="form-select" multiple size="5"></select>
+                <small class="text-muted">Birden fazla hizmet seçmek için Ctrl tuşunu basılı tutabilirsiniz.</small>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Aktif</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Geri Dön</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
