@@ -2,103 +2,52 @@
 @model RegisterModel
 
 @{
-    ViewData["Title"] = "Kayıt Ol";
+    ViewData["Title"] = "Üye Ol";
 }
 
-<h1>@ViewData["Title"]</h1>
-
-<div class="row">
-    <div class="col-md-4">
-        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
-
-            <h2>Yeni Hesap Oluştur</h2>
-            <hr />
-
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-
-            <!-- Ad Soyad -->
-            <div class="form-floating mb-3">
-                <input asp-for="Input.FullName"
-                       class="form-control"
-                       autocomplete="name"
-                       aria-required="true"
-                       placeholder="Ad Soyad" />
-                <label asp-for="Input.FullName">Ad Soyad</label>
-                <span asp-validation-for="Input.FullName" class="text-danger"></span>
-            </div>
-
-            <!-- Email -->
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email"
-                       class="form-control"
-                       autocomplete="username"
-                       aria-required="true"
-                       placeholder="name@example.com" />
-                <label asp-for="Input.Email">E-posta</label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-
-            <!-- Şifre -->
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password"
-                       class="form-control"
-                       autocomplete="new-password"
-                       aria-required="true"
-                       placeholder="Şifre" />
-                <label asp-for="Input.Password">Şifre</label>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
-
-            <!-- Şifre Tekrarı -->
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword"
-                       class="form-control"
-                       autocomplete="new-password"
-                       aria-required="true"
-                       placeholder="Şifre Tekrarı" />
-                <label asp-for="Input.ConfirmPassword">Şifre Tekrarı</label>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
-
-            <button id="registerSubmit"
-                    type="submit"
-                    class="w-100 btn btn-lg btn-primary">
-                Kayıt Ol
-            </button>
-
-        </form>
+<div class="dp-auth-card">
+    <div class="text-center mb-4">
+        <span class="badge mb-2" style="background: var(--dp-lavender-soft); color: var(--dp-purple);">Hayvan Sahibi Üyeliği</span>
+        <h1 class="mb-1" style="font-size: 1.9rem;">Yeni Hesap Oluştur</h1>
+        <p class="small mb-0">Evcil hayvanlarınızı kaydedin, online randevu alın ve aşı takvimini takip edin.</p>
     </div>
 
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Diğer Giriş Yöntemleri</h3>
-            <hr />
+    <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
-            @if ((Model.ExternalLogins?.Count ?? 0) == 0)
-            {
-                <p>Harici giriş hizmeti yapılandırılmamıştır.</p>
-            }
-            else
-            {
-                <form id="external-account"
-                      asp-page="./ExternalLogin"
-                      asp-route-returnUrl="@Model.ReturnUrl"
-                      method="post"
-                      class="form-horizontal">
+        <div class="mb-3">
+            <label asp-for="Input.FullName" class="form-label">Ad Soyad</label>
+            <input asp-for="Input.FullName" class="form-control" autocomplete="name" aria-required="true" placeholder="Adınız Soyadınız" />
+            <span asp-validation-for="Input.FullName" class="text-danger small"></span>
+        </div>
 
-                    @foreach (var provider in Model.ExternalLogins!)
-                    {
-                        <button type="submit"
-                                class="btn btn-primary"
-                                name="provider"
-                                value="@provider.Name">
-                            @provider.DisplayName
-                        </button>
-                    }
-                </form>
-            }
-        </section>
-    </div>
+        <div class="mb-3">
+            <label asp-for="Input.Email" class="form-label">E-posta Adresi</label>
+            <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="ornek@mail.com" />
+            <span asp-validation-for="Input.Email" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.Password" class="form-label">Şifre</label>
+            <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="En az 6 karakter" />
+            <span asp-validation-for="Input.Password" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="Input.ConfirmPassword" class="form-label">Şifre Tekrarı</label>
+            <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="Şifrenizi tekrar giriniz" />
+            <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
+        </div>
+
+        <button id="registerSubmit" type="submit" class="w-100 btn btn-primary btn-lg mb-3">
+            Üye Ol
+        </button>
+
+        <div class="text-center small">
+            <span class="text-muted">Zaten hesabınız var mı?</span>
+            <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" class="fw-semibold">Giriş Yapın</a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {

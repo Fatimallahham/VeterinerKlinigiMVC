@@ -4,9 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>@ViewData["Title"] - Veteriner Kliniği</title>
+    <title>@ViewData["Title"] - DrPaws Veteriner Kliniği</title>
 
     <script type="importmap"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -14,54 +18,72 @@
 </head>
 
 <body>
-
     <header>
-        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
-                    Veteriner Kliniği
+        <nav class="navbar navbar-expand-lg dp-navbar">
+            <div class="container">
+                <a class="dp-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <circle cx="9" cy="14" r="3.1" fill="currentColor" />
+                        <circle cx="15.2" cy="9.2" r="3.1" fill="currentColor" />
+                        <circle cx="22.8" cy="9.2" r="3.1" fill="currentColor" />
+                        <circle cx="29" cy="14" r="3.1" fill="currentColor" />
+                        <path d="M19 30.2C14.3 27 10 23.6 10 19.6C10 16.8 12.2 14.8 14.8 14.8C16.5 14.8 18 15.7 19 17C20 15.7 21.5 14.8 23.2 14.8C25.8 14.8 28 16.8 28 19.6C28 23.6 23.7 27 19 30.2Z" fill="currentColor" />
+                    </svg>
+                    <span>DrPaws</span>
                 </a>
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Menüyü Aç">
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Menüyü Aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto gap-1 align-items-lg-center">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
 
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">
-                                    @(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Evcil Hayvanlar" : "Evcil Hayvanlarım")
+                                <a class="nav-link" asp-area="" asp-controller="Pets" asp-action="Index">
+                                    @(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Hastalar" : "Evcil Hayvanlarım")
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a>
+                                <a class="nav-link" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Vaccinations" asp-action="Index">Aşı Takibi</a>
+                                <a class="nav-link" asp-area="" asp-controller="Vaccinations" asp-action="Index">Aşı Takibi</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="McpSettings" asp-action="Index">MCP &amp; API</a>
+                                <a class="nav-link" asp-area="" asp-controller="McpSettings" asp-action="Index">MCP &amp; API</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="/#hizmetler">Hizmetler</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/#hekimler">Hekimlerimiz</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/#akilli-takip">Aşı &amp; MCP</a>
                             </li>
                         }
 
                         @if (User.IsInRole("Veteriner") && !User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Veterinarians" asp-action="ManageAvailability">Müsaitlik Saatlerim</a>
+                                <a class="nav-link" asp-area="" asp-controller="Veterinarians" asp-action="ManageAvailability">Müsaitlik</a>
                             </li>
                         }
 
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark fw-semibold" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <a class="nav-link dropdown-toggle fw-semibold" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     Admin Paneli
                                 </a>
                                 <ul class="dropdown-menu" aria-labelledby="adminDropdown">
@@ -84,31 +106,56 @@
         </nav>
     </header>
 
-    <div class="container">
-        @if (TempData["SuccessMessage"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @TempData["SuccessMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-            </div>
-        }
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @TempData["ErrorMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-            </div>
-        }
+    @{
+        var isFullBleed = ViewData["FullBleed"] as bool? == true;
+    }
 
-        <main role="main" class="pb-3">
+    @if (TempData["SuccessMessage"] != null || TempData["ErrorMessage"] != null)
+    {
+        <div class="container mt-3">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+        </div>
+    }
+
+    @if (isFullBleed)
+    {
+        <main role="main">
             @RenderBody()
         </main>
-    </div>
+    }
+    else
+    {
+        <div class="container dp-page-wrapper">
+            <main role="main">
+                @RenderBody()
+            </main>
+        </div>
+    }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Veteriner Kliniği -
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+    <footer class="dp-footer">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <strong class="dp-serif" style="color: var(--dp-indigo);">DrPaws</strong>
+                <span>&copy; 2026 Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
+            </div>
+            <div class="d-flex gap-3">
+                <a asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                <a asp-area="" asp-controller="Appointments" asp-action="Create">Randevu Al</a>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+            </div>
         </div>
     </footer>
 
@@ -117,6 +164,5 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
-
 </body>
 </html>

@@ -1,8 +1,575 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model VeterinerKlinigiMVC.Models.ViewModels.HomeViewModel
+
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    ViewData["FullBleed"] = true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- 1. HERO SECTION (DrPaws Style + Canlı Klinik Verileri) -->
+<section class="dp-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <h1 class="dp-hero-title">
+                    Dostlarınız İçin En Güvenilir Veteriner Bakımı
+                </h1>
+                <p class="dp-hero-desc">
+                    Klinik hizmetleri, uzman veteriner hekimlerin müsaitlik saatleri, evcil hayvanlarınızın aşı ve muayene geçmişi ile MCP yapay zekâ destekli randevu takibini tek sistemde yönetin.
+                </p>
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary btn-lg">
+                            Randevu Al
+                        </a>
+                        <a asp-controller="Pets" asp-action="Index" class="btn btn-secondary btn-lg">
+                            Evcil Hayvanlarım
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary btn-lg">
+                            Üye Ol ve Başla
+                        </a>
+                        <a href="#hizmetler" class="btn btn-secondary btn-lg">
+                            Hizmetleri İncele
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="dp-hero-visual">
+                    <div class="dp-stat-pill dp-stat-top">
+                        <div class="stat-num">@(Model.TotalPets > 0 ? $"{Model.TotalPets}+" : "0")</div>
+                        <div class="stat-label">Kayıtlı Evcil Hayvan</div>
+                    </div>
+
+                    <div class="dp-stat-pill dp-stat-right">
+                        <div class="stat-num">@Model.TotalServices</div>
+                        <div class="stat-label">Aktif Klinik Hizmeti</div>
+                    </div>
+
+                    <div class="dp-stat-pill dp-stat-bottom">
+                        <div class="stat-num">@Model.TotalVeterinarians</div>
+                        <div class="stat-label">Uzman Veteriner Hekim</div>
+                    </div>
+
+                    <div class="dp-hero-blob">
+                        <img src="~/images/hero-dog.jpg" alt="Mutlu evcil hayvan" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. HİZMETLERİMİZİ KEŞFEDİN (Süre ve Ücret Bilgileriyle Canlı DB) -->
+<section class="dp-section" id="hizmetler">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 gap-3">
+            <div>
+                <h2 class="dp-section-title">Hizmetlerimizi Keşfedin</h2>
+                <p class="dp-section-subtitle mb-0">
+                    Muayene, aşı, kısırlaştırma, diş temizliği, tıraş ve bakım gibi tüm veteriner hizmetlerinin süre ve ücretlerini inceleyin.
+                </p>
+            </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Appointments" asp-action="Create" class="btn btn-outline-primary">
+                    Hizmet Seç ve Randevu Al
+                </a>
+            }
+        </div>
+
+        @if (Model.Services.Any())
+        {
+            <div class="row g-4">
+                @for (int i = 0; i < Model.Services.Count; i++)
+                {
+                    var service = Model.Services[i];
+                    var cardModifier = (i % 3) switch
+                    {
+                        1 => "is-accent",
+                        2 => "is-lavender",
+                        _ => ""
+                    };
+
+                    <div class="col-md-6 col-lg-4">
+                        <div class="dp-service-card @cardModifier">
+                            <div class="dp-service-icon">
+                                @if (i % 3 == 0)
+                                {
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3" />
+                                        <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4" />
+                                        <circle cx="20" cy="10" r="2" />
+                                    </svg>
+                                }
+                                else if (i % 3 == 1)
+                                {
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="m18 2 4 4" />
+                                        <path d="m17 7 3-3" />
+                                        <path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5" />
+                                        <path d="m9 11 4 4" />
+                                        <path d="m5 19-3 3" />
+                                    </svg>
+                                }
+                                else
+                                {
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                        <path d="M12 8v8" />
+                                        <path d="M8 12h8" />
+                                    </svg>
+                                }
+                            </div>
+
+                            <h3>@service.Name</h3>
+                            <p class="mb-3">
+                                @(string.IsNullOrWhiteSpace(service.Description)
+                                    ? "Uzman veteriner hekimlerimiz tarafından sunulan profesyonel sağlık hizmeti."
+                                    : service.Description)
+                            </p>
+
+                            <div class="dp-service-meta">
+                                <span>Süre: @service.DurationMinutes dk</span>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span style="color: var(--dp-purple);">@service.Price.ToString("N2") TL</span>
+                                    @if (User.Identity?.IsAuthenticated == true)
+                                    {
+                                        <a asp-controller="Appointments" asp-action="Create" asp-route-serviceId="@service.Id" class="btn btn-sm btn-primary py-1 px-3">Seç</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info">Henüz aktif hizmet tanımlanmamıştır.</div>
+        }
+    </div>
+</section>
+
+<!-- 3. AŞI TAKVİMİ, MUAYENE NOTLARI VE MCP YAPAY ZEKÂ ENTEGRASYONU -->
+<section class="dp-mission" id="akilli-takip">
+    <div class="dp-paw-bg" aria-hidden="true">
+        <svg width="540" height="360" viewBox="0 0 540 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g fill="#E6DFFF">
+                <ellipse cx="145" cy="95" rx="38" ry="48" transform="rotate(-14 145 95)" />
+                <ellipse cx="220" cy="48" rx="22" ry="27" />
+                <ellipse cx="268" cy="92" rx="22" ry="27" transform="rotate(14 268 92)" />
+                <ellipse cx="222" cy="150" rx="22" ry="27" />
+                <ellipse cx="330" cy="255" rx="46" ry="56" transform="rotate(16 330 255)" />
+                <ellipse cx="408" cy="195" rx="24" ry="29" transform="rotate(12 408 195)" />
+                <ellipse cx="452" cy="248" rx="24" ry="29" transform="rotate(24 452 248)" />
+                <ellipse cx="402" cy="312" rx="24" ry="29" />
+            </g>
+        </svg>
+    </div>
+
+    <div class="container dp-mission-content">
+        <h2 class="dp-section-title mb-3">
+            Aşı takibi, muayene geçmişi ve MCP yapay zekâ asistanı bir arada
+        </h2>
+        <p class="mb-4" style="font-size: 1.04rem; line-height: 1.75;">
+            Evcil hayvanlarınızın aşı kayıtlarını (yapıldığı tarih ve bir sonraki doz) ve tamamlanan randevuların hekim muayene notlarını güvenle takip edin. Yetkilendirilmiş <strong>MCP Sunucumuz (<code>/mcp</code>)</strong> sayesinde bir yapay zekâ asistanına <em>“Pamuk’un bir sonraki aşısı ne zaman?”</em> diye sorduğunuzda cevap doğrudan sistemimizden alınır.
+        </p>
+        <div class="d-flex justify-content-center flex-wrap gap-3">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Vaccinations" asp-action="Index" class="btn btn-primary btn-lg">
+                    Aşı Takibine Git
+                </a>
+                <a asp-controller="McpSettings" asp-action="Index" class="btn btn-secondary btn-lg">
+                    MCP &amp; API Test Paneli
+                </a>
+            }
+            else
+            {
+                <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary btn-lg">
+                    Giriş Yap
+                </a>
+                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-secondary btn-lg">
+                    Yeni Üyelik Oluştur
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- 4. UZMAN VETERİNER HEKİMLER (Canlı REST API Filtreleme) & KLİNİKLERİMİZ -->
+<section class="dp-section" id="hekimler">
+    <div class="container">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end mb-4 gap-3">
+            <div>
+                <h2 class="dp-section-title">Uzman Veteriner Hekimlerimiz</h2>
+                <p class="dp-section-subtitle mb-0">
+                    Uzmanlık alanı veya hizmet türüne göre <strong>REST API (LINQ)</strong> üzerinden canlı filtreleme yaparak uygun hekimleri inceleyin.
+                </p>
+            </div>
+            <span class="badge" style="background: var(--dp-lavender-soft); color: var(--dp-purple); padding: 0.6rem 1rem;">
+                Canlı REST API: GET /api/veterinarians
+            </span>
+        </div>
+
+        <!-- Uzmanlık Alanı Hızlı Filtre Sekmeleri -->
+        <div class="d-flex flex-wrap gap-2 mb-3" id="specialtyChips">
+            <button type="button" class="dp-spec-chip active" data-spec="">Tüm Hekimler (@Model.Veterinarians.Count)</button>
+            <button type="button" class="dp-spec-chip" data-spec="Küçük Hayvan">Küçük Hayvan</button>
+            <button type="button" class="dp-spec-chip" data-spec="Cerrahi">Cerrahi &amp; Diş</button>
+            <button type="button" class="dp-spec-chip" data-spec="Dermatoloji">Dermatoloji &amp; Egzotik</button>
+            <button type="button" class="dp-spec-chip" data-spec="Aşı">Koruyucu &amp; Aşı</button>
+        </div>
+
+        <!-- Canlı REST API Filtreleme Çubuğu -->
+        <div class="dp-filter-bar mb-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label for="apiSpecialtyFilter" class="form-label small mb-1">Uzmanlık Alanına Göre Ara</label>
+                    <input type="text" id="apiSpecialtyFilter" class="form-control" placeholder="Örn: Küçük Hayvan, Cerrahi, Dermatoloji..." />
+                </div>
+                <div class="col-md-5">
+                    <label for="apiServiceFilter" class="form-label small mb-1">Verdiği Hizmete Göre Filtrele</label>
+                    <select id="apiServiceFilter" class="form-select">
+                        <option value="">Tüm Hizmetler</option>
+                        @foreach (var svc in Model.Services)
+                        {
+                            <option value="@svc.Id">@svc.Name (@svc.DurationMinutes dk)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="button" id="apiFilterBtn" class="btn btn-primary">Filtrele</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4" id="vetCardsGrid">
+            @if (Model.Veterinarians.Any())
+            {
+                var orderedDays = new[]
+                {
+                    (Day: DayOfWeek.Monday, Short: "Pzt"),
+                    (Day: DayOfWeek.Tuesday, Short: "Sal"),
+                    (Day: DayOfWeek.Wednesday, Short: "Çar"),
+                    (Day: DayOfWeek.Thursday, Short: "Per"),
+                    (Day: DayOfWeek.Friday, Short: "Cum"),
+                    (Day: DayOfWeek.Saturday, Short: "Cmt"),
+                    (Day: DayOfWeek.Sunday, Short: "Paz")
+                };
+
+                @for (int vIdx = 0; vIdx < Model.Veterinarians.Count; vIdx++)
+                {
+                    var vet = Model.Veterinarians[vIdx];
+                    var initials = string.Concat(
+                        vet.FullName
+                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                            .Take(2)
+                            .Select(p => char.ToUpperInvariant(p[0])));
+                    var avatarClass = $"v-{vIdx % 4}";
+
+                    <div class="col-md-6 col-lg-6 col-xl-3">
+                        <div class="dp-vet-card d-flex flex-column">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <div class="dp-vet-avatar @avatarClass flex-shrink-0">@initials</div>
+                                <div>
+                                    <h5 class="mb-0 fw-bold" style="color: var(--dp-indigo); font-size: 1.08rem;">Dr. @vet.FullName</h5>
+                                    <span class="badge mt-1" style="background: var(--dp-lavender-soft); color: var(--dp-purple); white-space: normal; text-align: left;">
+                                        @vet.Specialty
+                                    </span>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(vet.ClinicName))
+                            {
+                                <div class="small text-muted mb-2">Klinik: <strong>@vet.ClinicName</strong></div>
+                            }
+
+                            @if (vet.Services.Any())
+                            {
+                                <div class="mb-3">
+                                    <div class="small fw-semibold mb-1" style="color: var(--dp-indigo);">Verdiği Hizmetler</div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var s in vet.Services)
+                                        {
+                                            <span class="badge bg-light text-dark border">@s.Name</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="mb-3">
+                                <div class="small fw-semibold mb-1" style="color: var(--dp-indigo);">Haftalık Müsaitlik</div>
+                                <div class="dp-day-pills">
+                                    @foreach (var d in orderedDays)
+                                    {
+                                        var match = vet.Availabilities.FirstOrDefault(a => a.DayOfWeek == d.Day);
+                                        if (match != null)
+                                        {
+                                            <span class="dp-day-pill is-open" title="@match.DayName: @match.StartTime - @match.EndTime">@d.Short</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="dp-day-pill" title="Kapalı">@d.Short</span>
+                                        }
+                                    }
+                                </div>
+                                @if (vet.Availabilities.Any())
+                                {
+                                    var firstSlot = vet.Availabilities.First();
+                                    <div class="small text-muted mt-1">Saat: @firstSlot.StartTime - @firstSlot.EndTime</div>
+                                }
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top" style="border-color: var(--dp-border) !important;">
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <a asp-controller="Appointments" asp-action="Create" asp-route-veterinarianId="@vet.Id" class="btn btn-primary btn-sm w-100">
+                                        Bu Hekimden Randevu Al
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary btn-sm w-100">
+                                        Randevu İçin Giriş Yap
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                            <div>
+                                <h5 class="mb-1">Hekim Kadromuz</h5>
+                                <p class="mb-0">Admin panelinden veteriner hekim ve müsaitlik saatleri eklendiğinde burada otomatik listelenir.</p>
+                            </div>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-controller="Veterinarians" asp-action="Create" class="btn btn-primary">+ Veteriner Ekle</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Klinikler ve Çalışma Saatleri -->
+        @if (Model.Clinics.Any())
+        {
+            <div class="mt-5">
+                <h3 class="mb-3">Kliniklerimiz ve Çalışma Saatleri</h3>
+                <div class="row g-4">
+                    @foreach (var clinic in Model.Clinics)
+                    {
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                        <h5 class="fw-bold mb-0" style="color: var(--dp-indigo);">@clinic.Name</h5>
+                                        <span class="badge" style="background: var(--dp-lavender); color: var(--dp-indigo);">
+                                            @clinic.OpeningTime.ToString(@"hh\:mm") - @clinic.ClosingTime.ToString(@"hh\:mm")
+                                        </span>
+                                    </div>
+                                    <div class="small text-muted mb-2">@clinic.WorkingDays · @clinic.Address</div>
+                                    @if (!string.IsNullOrWhiteSpace(clinic.Phone))
+                                    {
+                                        <div class="small text-muted mb-2">Telefon: <strong>@clinic.Phone</strong></div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(clinic.Description))
+                                    {
+                                        <p class="small mb-0">@clinic.Description</p>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- 5. PEEKING CAT CTA BANNER (Screenshot 4 Style) -->
+<section class="py-4">
+    <div class="container">
+        <div class="dp-cat-banner">
+            <div class="row align-items-end g-4">
+                <div class="col-md-6 dp-cat-banner-text">
+                    <h2 class="dp-section-title mb-3">
+                        Dostlarınıza özenle bakıyoruz
+                    </h2>
+                    <p class="mb-4" style="color: var(--dp-indigo) !important; opacity: 0.85; line-height: 1.7;">
+                        Evcil hayvanınızı, hizmeti ve uygun hekimi seçin; sistem hizmet süresini hesaba katarak çakışma olmadan randevunuzu oluştursun.
+                    </p>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary btn-lg">
+                            Online Randevu Oluştur
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary btn-lg">
+                            Ücretsiz Üye Ol
+                        </a>
+                    }
+                </div>
+                <div class="col-md-6 text-center">
+                    <img src="~/images/banner-cat.jpg" alt="Meraklı kedi" style="height: 270px; object-fit: cover; object-position: bottom center;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 6. ROL BAZLI YETKİLENDİRME VE SİSTEM MODÜLLERİ (Screenshot 5 3-Card Style) -->
+<section class="dp-section">
+    <div class="container">
+        <div class="mb-4">
+            <h2 class="dp-section-title">Sistem Rolleri ve Yetenekleri</h2>
+            <p class="dp-section-subtitle mb-0">
+                Üye, Veteriner ve Admin rolleriyle güvenli yetkilendirme ve tek servis katmanı üzerinde çalışan MVC + REST API + MCP mimarisi.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="dp-feature-card">
+                    <div class="dp-feature-stars">Rol 1 · Üye (Hayvan Sahibi)</div>
+                    <h5 class="fw-bold mb-2" style="color: var(--dp-indigo);">Evcil Hayvan &amp; Randevu Takibi</h5>
+                    <p class="mb-0">
+                        Birden fazla evcil hayvan kaydı (tür, ırk, kilo, fotoğraf), müsait saatlere randevu alma, aşı takvimi ve muayene notu görüntüleme — başka üyenin verisine erişim engellidir.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="dp-feature-card">
+                    <div class="dp-feature-stars">Rol 2 · Veteriner Hekim</div>
+                    <h5 class="fw-bold mb-2" style="color: var(--dp-indigo);">Onay, Red &amp; Muayene Notu</h5>
+                    <p class="mb-0">
+                        Kendi randevularını onaylar veya reddeder, tamamlanan randevular için muayene notu girer, aşı kayıtlarını günceller ve haftalık müsaitlik saatlerini yönetir.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="dp-feature-card">
+                    <div class="dp-feature-stars">Rol 3 · Admin &amp; API / MCP</div>
+                    <h5 class="fw-bold mb-2" style="color: var(--dp-indigo);">Klinik Yönetimi, Ciro &amp; MCP</h5>
+                    <p class="mb-0">
+                        Klinik, hizmet, veteriner, kullanıcı rolü ve hizmet bazlı ciro raporlarını yönetir; REST API ve <code>/mcp</code> araçları aynı iş kurallarını paylaşır.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            const specInput = document.getElementById('apiSpecialtyFilter');
+            const svcSelect = document.getElementById('apiServiceFilter');
+            const filterBtn = document.getElementById('apiFilterBtn');
+            const grid = document.getElementById('vetCardsGrid');
+            const isAuth = @(User.Identity?.IsAuthenticated == true ? "true" : "false");
+
+            const orderedDays = [
+                { num: 1, short: 'Pzt' },
+                { num: 2, short: 'Sal' },
+                { num: 3, short: 'Çar' },
+                { num: 4, short: 'Per' },
+                { num: 5, short: 'Cum' },
+                { num: 6, short: 'Cmt' },
+                { num: 0, short: 'Paz' }
+            ];
+
+            function escapeHtml(str) {
+                return (str || '').replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+            }
+
+            async function filterVets() {
+                const params = new URLSearchParams();
+                if (specInput.value.trim()) params.append('specialty', specInput.value.trim());
+                if (svcSelect.value) params.append('serviceId', svcSelect.value);
+
+                grid.innerHTML = '<div class="col-12"><div class="alert alert-info mb-0">REST API üzerinden veteriner hekimler filtreleniyor...</div></div>';
+
+                try {
+                    const res = await fetch('/api/veterinarians?' + params.toString());
+                    const vets = await res.json();
+
+                    if (!Array.isArray(vets) || vets.length === 0) {
+                        grid.innerHTML = '<div class="col-12"><div class="alert alert-warning mb-0">Seçilen kriterlere uygun aktif veteriner hekim bulunamadı.</div></div>';
+                        return;
+                    }
+
+                    grid.innerHTML = vets.map((v, idx) => {
+                        const initials = (v.fullName || 'VH').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+                        const servicesHtml = (v.services || []).map(s => `<span class="badge bg-light text-dark border">${escapeHtml(s.name)}</span>`).join(' ');
+                        const avails = v.availabilities || [];
+                        const daysHtml = orderedDays.map(d => {
+                            const match = avails.find(a => a.dayOfWeek === d.num);
+                            return match
+                                ? `<span class="dp-day-pill is-open" title="${escapeHtml(match.dayName)}: ${escapeHtml(match.startTime)} - ${escapeHtml(match.endTime)}">${d.short}</span>`
+                                : `<span class="dp-day-pill" title="Kapalı">${d.short}</span>`;
+                        }).join('');
+
+                        const hoursLine = avails.length ? `<div class="small text-muted mt-1">Saat: ${escapeHtml(avails[0].startTime)} - ${escapeHtml(avails[0].endTime)}</div>` : '';
+                        const ctaBtn = isAuth
+                            ? `<a href="/Appointments/Create?veterinarianId=${v.id}" class="btn btn-primary btn-sm w-100">Bu Hekimden Randevu Al</a>`
+                            : `<a href="/Identity/Account/Login" class="btn btn-outline-primary btn-sm w-100">Randevu İçin Giriş Yap</a>`;
+
+                        return `<div class="col-md-6 col-lg-6 col-xl-3">
+                            <div class="dp-vet-card d-flex flex-column">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="dp-vet-avatar v-${idx % 4} flex-shrink-0">${escapeHtml(initials)}</div>
+                                    <div>
+                                        <h5 class="mb-0 fw-bold" style="color: var(--dp-indigo); font-size: 1.08rem;">Dr. ${escapeHtml(v.fullName)}</h5>
+                                        <span class="badge mt-1" style="background: var(--dp-lavender-soft); color: var(--dp-purple); white-space: normal; text-align: left;">${escapeHtml(v.specialty)}</span>
+                                    </div>
+                                </div>
+                                ${v.clinicName ? `<div class="small text-muted mb-2">Klinik: <strong>${escapeHtml(v.clinicName)}</strong></div>` : ''}
+                                ${servicesHtml ? `<div class="mb-3"><div class="small fw-semibold mb-1" style="color: var(--dp-indigo);">Verdiği Hizmetler</div><div class="d-flex flex-wrap gap-1">${servicesHtml}</div></div>` : ''}
+                                <div class="mb-3">
+                                    <div class="small fw-semibold mb-1" style="color: var(--dp-indigo);">Haftalık Müsaitlik</div>
+                                    <div class="dp-day-pills">${daysHtml}</div>
+                                    ${hoursLine}
+                                </div>
+                                <div class="mt-auto pt-3 border-top" style="border-color: var(--dp-border) !important;">${ctaBtn}</div>
+                            </div>
+                        </div>`;
+                    }).join('');
+                } catch (e) {
+                    grid.innerHTML = '<div class="col-12"><div class="alert alert-danger mb-0">REST API sorgusu sırasında bir hata oluştu.</div></div>';
+                }
+            }
+
+            document.querySelectorAll('.dp-spec-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.querySelectorAll('.dp-spec-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    specInput.value = chip.dataset.spec || '';
+                    filterVets();
+                });
+            });
+
+            filterBtn.addEventListener('click', filterVets);
+            svcSelect.addEventListener('change', filterVets);
+            specInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); filterVets(); } });
+        })();
+    </script>
+}

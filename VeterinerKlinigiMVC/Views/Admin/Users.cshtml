@@ -4,46 +4,53 @@
     ViewData["Title"] = "Kullanıcı ve Rol Yönetimi";
 }
 
-<h1>Kullanıcı ve Rol Yönetimi</h1>
-<hr />
+<div class="dp-page-header">
+    <div>
+        <h1>Kullanıcı ve Rol Yönetimi</h1>
+        <p>Sistemdeki üç rolü (<strong>Admin</strong>, <strong>Veteriner</strong>, <strong>Üye</strong>) buradan yönetebilirsiniz.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">Admin Paneline Dön</a>
+</div>
 
-<table class="table table-bordered table-striped align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>Ad Soyad</th>
-            <th>E-posta</th>
-            <th>Mevcut Roller</th>
-            <th>Bağlı Veteriner Kaydı</th>
-            <th>Rol Değiştir</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var user in Model)
-        {
-            var currentRole = user.Roles.FirstOrDefault() ?? "Üye";
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
             <tr>
-                <td>@(string.IsNullOrWhiteSpace(user.FullName) ? "-" : user.FullName)</td>
-                <td>@user.Email</td>
-                <td>
-                    @foreach (var role in user.Roles)
-                    {
-                        <span class="badge bg-primary me-1">@role</span>
-                    }
-                </td>
-                <td>@(user.LinkedVeterinarianName != null ? $"Dr. {user.LinkedVeterinarianName}" : "-")</td>
-                <td>
-                    <form asp-action="SetUserRole" method="post" class="d-flex gap-2">
-                        <input type="hidden" name="userId" value="@user.UserId" />
-                        <select name="role" class="form-select form-select-sm" style="width:auto;">
-                            <option value="Üye" selected="@(currentRole == "Üye")">Üye</option>
-                            <option value="Veteriner" selected="@(currentRole == "Veteriner")">Veteriner</option>
-                            <option value="Admin" selected="@(currentRole == "Admin")">Admin</option>
-                        </select>
-                        <button type="submit" class="btn btn-sm btn-warning">Güncelle</button>
-                    </form>
-                </td>
+                <th>Ad Soyad</th>
+                <th>E-posta</th>
+                <th>Mevcut Roller</th>
+                <th>Bağlı Veteriner Profili</th>
+                <th>Rol Değiştir</th>
             </tr>
-        }
-    </tbody>
-</table>
-
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                var currentRole = user.Roles.FirstOrDefault() ?? "Üye";
+                <tr>
+                    <td class="fw-semibold">@(string.IsNullOrWhiteSpace(user.FullName) ? "-" : user.FullName)</td>
+                    <td>@user.Email</td>
+                    <td>
+                        @foreach (var role in user.Roles)
+                        {
+                            var roleBadge = role == "Admin" ? "bg-danger" : role == "Veteriner" ? "bg-primary" : "bg-info";
+                            <span class="badge @roleBadge me-1">@role</span>
+                        }
+                    </td>
+                    <td>@(user.LinkedVeterinarianName != null ? $"Dr. {user.LinkedVeterinarianName}" : "-")</td>
+                    <td>
+                        <form asp-action="SetUserRole" method="post" class="d-flex gap-2 align-items-center">
+                            <input type="hidden" name="userId" value="@user.UserId" />
+                            <select name="role" class="form-select form-select-sm" style="width:auto;">
+                                <option value="Üye" selected="@(currentRole == "Üye")">Üye</option>
+                                <option value="Veteriner" selected="@(currentRole == "Veteriner")">Veteriner</option>
+                                <option value="Admin" selected="@(currentRole == "Admin")">Admin</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Kaydet</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

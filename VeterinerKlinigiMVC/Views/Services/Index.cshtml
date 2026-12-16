@@ -4,87 +4,54 @@
     ViewData["Title"] = "Hizmet Yönetimi";
 }
 
-<h1 class="mb-4">Hizmet Yönetimi</h1>
-
-<p>
-    <a asp-action="Create" class="btn btn-success">
-        + Yeni Hizmet Ekle
-    </a>
-</p>
-
-@if (!Model.Any())
-{
-    <div class="alert alert-info">
-        Henüz kayıtlı hizmet bulunmamaktadır.
+<div class="dp-page-header">
+    <div>
+        <h1>Hizmet Yönetimi</h1>
+        <p>Muayene, aşı, kısırlaştırma, diş temizliği, tıraş ve bakım hizmetlerinin süre ve ücretlerini tanımlayın.</p>
     </div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-striped table-bordered align-middle">
-            <thead class="table-dark">
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Hizmet Ekle</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Hizmet Adı</th>
+                <th>Klinik</th>
+                <th>Süre</th>
+                <th>Ücret</th>
+                <th>Durum</th>
+                <th>İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
                 <tr>
-                    <th>Hizmet Adı</th>
-                    <th>Açıklama</th>
-                    <th>Süre</th>
-                    <th>Ücret</th>
-                    <th>Durum</th>
-                    <th>İşlemler</th>
+                    <td>
+                        <div class="fw-bold">@item.Name</div>
+                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                        {
+                            <small class="text-muted">@item.Description</small>
+                        }
+                    </td>
+                    <td>@(item.Clinic?.Name ?? "-")</td>
+                    <td>@item.Duration dk</td>
+                    <td class="fw-bold" style="color: var(--dp-purple);">@item.Price.ToString("N2") TL</td>
+                    <td>
+                        <span class="badge @(item.IsActive ? "bg-success" : "bg-danger")">
+                            @(item.IsActive ? "Aktif" : "Pasif")
+                        </span>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info btn-sm">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning btn-sm">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm">Sil</a>
+                        </div>
+                    </td>
                 </tr>
-            </thead>
-
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td>@item.Name</td>
-
-                        <td>@(item.Description ?? "-")</td>
-
-                        <td>@item.Duration dk</td>
-
-                        <td>
-                            @item.Price.ToString("N2",
-                                    System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) TL
-                        </td>
-
-                        <td>
-                            @if (item.IsActive)
-                            {
-                                <span class="badge bg-success">
-                                    Aktif
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-danger">
-                                    Pasif
-                                </span>
-                            }
-                        </td>
-
-                        <td>
-                            <a asp-action="Edit"
-                               asp-route-id="@item.Id"
-                               class="btn btn-warning btn-sm">
-                                Düzenle
-                            </a>
-
-                            <a asp-action="Details"
-                               asp-route-id="@item.Id"
-                               class="btn btn-info btn-sm">
-                                Detaylar
-                            </a>
-
-                            <a asp-action="Delete"
-                               asp-route-id="@item.Id"
-                               class="btn btn-danger btn-sm">
-                                Sil
-                            </a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+            }
+        </tbody>
+    </table>
+</div>

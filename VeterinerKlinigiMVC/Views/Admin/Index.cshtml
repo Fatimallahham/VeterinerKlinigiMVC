@@ -4,90 +4,96 @@
     ViewData["Title"] = "Admin Paneli";
 }
 
-<h1>Admin Paneli</h1>
-<hr />
+<div class="dp-page-header">
+    <div>
+        <h1>Admin Yönetim Paneli</h1>
+        <p>Klinikler, hizmetler, veteriner hekimler, kullanıcı rolleri, randevular ve ciro raporlarının tek merkezden yönetimi.</p>
+    </div>
+    <a asp-action="Reports" class="btn btn-primary">Ciro &amp; Randevu Raporu</a>
+</div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card border-primary h-100">
-            <div class="card-body">
-                <h6 class="text-muted">Bekleyen Randevular</h6>
-                <h2 class="text-primary">@Model.PendingAppointments</h2>
-                <a asp-controller="Appointments" asp-action="Index" asp-route-status="Pending" class="small">Görüntüle &rarr;</a>
-            </div>
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="dp-kpi-card is-lavender">
+            <div class="dp-kpi-label">Bekleyen Randevular</div>
+            <div class="dp-kpi-value">@Model.PendingAppointments</div>
+            <a asp-controller="Appointments" asp-action="Index" asp-route-status="Pending" class="small fw-semibold mt-2 d-inline-block">Onay Bekleyenler &rarr;</a>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card border-success h-100">
-            <div class="card-body">
-                <h6 class="text-muted">Toplam Ciro</h6>
-                <h2 class="text-success">@Model.TotalRevenue.ToString("N2") TL</h2>
-                <a asp-controller="Admin" asp-action="Reports" class="small">Ciro Raporu &rarr;</a>
-            </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="dp-kpi-card">
+            <div class="dp-kpi-label">Toplam Ciro (Onaylı/Tamamlanan)</div>
+            <div class="dp-kpi-value" style="color: var(--dp-purple);">@Model.TotalRevenue.ToString("N0") TL</div>
+            <a asp-action="Reports" class="small fw-semibold mt-2 d-inline-block">Detaylı Rapor &rarr;</a>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card border-info h-100">
-            <div class="card-body">
-                <h6 class="text-muted">Kayıtlı Hayvan / Kullanıcı</h6>
-                <h2>@Model.TotalPets / @Model.TotalUsers</h2>
-                <a asp-controller="Admin" asp-action="Users" class="small">Kullanıcı Yönetimi &rarr;</a>
-            </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="dp-kpi-card">
+            <div class="dp-kpi-label">Kayıtlı Hayvan / Üye</div>
+            <div class="dp-kpi-value">@Model.TotalPets / @Model.TotalUsers</div>
+            <a asp-action="Users" class="small fw-semibold mt-2 d-inline-block">Kullanıcı &amp; Roller &rarr;</a>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card border-warning h-100">
-            <div class="card-body">
-                <h6 class="text-muted">Veteriner / Hizmet</h6>
-                <h2>@Model.TotalVeterinarians / @Model.TotalServices</h2>
-                <a asp-controller="Veterinarians" asp-action="Index" class="small">Veteriner Yönetimi &rarr;</a>
-            </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="dp-kpi-card">
+            <div class="dp-kpi-label">Veteriner / Aktif Hizmet</div>
+            <div class="dp-kpi-value">@Model.TotalVeterinarians / @Model.TotalServices</div>
+            <a asp-controller="Veterinarians" asp-action="Index" class="small fw-semibold mt-2 d-inline-block">Hekim Yönetimi &rarr;</a>
         </div>
     </div>
 </div>
 
-<div class="mb-4 d-flex flex-wrap gap-2">
-    <a asp-controller="Clinics" asp-action="Index" class="btn btn-outline-dark">Klinikler (@Model.TotalClinics)</a>
-    <a asp-controller="Services" asp-action="Index" class="btn btn-outline-dark">Hizmetler (@Model.TotalServices)</a>
-    <a asp-controller="Veterinarians" asp-action="Index" class="btn btn-outline-dark">Veterinerler (@Model.TotalVeterinarians)</a>
-    <a asp-controller="Vaccinations" asp-action="Index" class="btn btn-outline-dark">Yaklaşan Aşılar (@Model.UpcomingVaccinations)</a>
-    <a asp-controller="Admin" asp-action="Users" class="btn btn-outline-dark">Kullanıcı &amp; Roller</a>
-    <a asp-controller="Admin" asp-action="Reports" class="btn btn-outline-success">Raporlar</a>
+<div class="dp-filter-bar mb-4 d-flex flex-wrap gap-2">
+    <a asp-controller="Clinics" asp-action="Index" class="btn btn-secondary btn-sm">Klinikler (@Model.TotalClinics)</a>
+    <a asp-controller="Services" asp-action="Index" class="btn btn-secondary btn-sm">Hizmetler (@Model.TotalServices)</a>
+    <a asp-controller="Veterinarians" asp-action="Index" class="btn btn-secondary btn-sm">Veterinerler (@Model.TotalVeterinarians)</a>
+    <a asp-controller="Appointments" asp-action="Index" class="btn btn-secondary btn-sm">Tüm Randevular</a>
+    <a asp-controller="Vaccinations" asp-action="Index" class="btn btn-secondary btn-sm">Yaklaşan Aşılar (@Model.UpcomingVaccinations)</a>
+    <a asp-action="Users" class="btn btn-secondary btn-sm">Kullanıcı &amp; Rol Yönetimi</a>
+    <a asp-action="Reports" class="btn btn-primary btn-sm">Ciro Raporu (API)</a>
 </div>
 
-<h4>Son Randevular</h4>
-@if (!Model.RecentAppointments.Any())
-{
-    <p class="text-muted">Henüz randevu kaydı yok.</p>
-}
-else
-{
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Tarih</th>
-                <th>Hayvan</th>
-                <th>Sahibi</th>
-                <th>Hizmet</th>
-                <th>Hekim</th>
-                <th>Durum</th>
-                <th>Ücret</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model.RecentAppointments)
-            {
-                <tr>
-                    <td>@item.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td>
-                    <td>@item.PetName</td>
-                    <td>@item.OwnerName</td>
-                    <td>@item.ServiceName</td>
-                    <td>Dr. @item.VeterinarianName</td>
-                    <td>@item.StatusDisplay</td>
-                    <td>@item.Price.ToString("N2") TL</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Son Randevular</span>
+        <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-primary">Tümünü Gör</a>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.RecentAppointments.Any())
+        {
+            <div class="p-4 text-muted">Henüz randevu kaydı bulunmamaktadır.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 shadow-none">
+                    <thead>
+                        <tr>
+                            <th>Tarih / Saat</th>
+                            <th>Evcil Hayvan</th>
+                            <th>Sahibi</th>
+                            <th>Hizmet</th>
+                            <th>Hekim</th>
+                            <th>Durum</th>
+                            <th>Ücret</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.RecentAppointments)
+                        {
+                            <tr>
+                                <td>@item.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td class="fw-semibold">@item.PetName</td>
+                                <td>@item.OwnerName</td>
+                                <td>@item.ServiceName</td>
+                                <td>Dr. @item.VeterinarianName</td>
+                                <td><span class="badge bg-info">@item.StatusDisplay</span></td>
+                                <td class="fw-bold" style="color: var(--dp-purple);">@item.Price.ToString("N2") TL</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

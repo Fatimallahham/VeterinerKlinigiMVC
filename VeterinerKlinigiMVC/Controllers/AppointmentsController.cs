@@ -32,13 +32,30 @@ namespace VeterinerKlinigiMVC.Controllers
         private bool IsVeterinarian => User.IsInRole("Veteriner");
 
         // GET: Appointments
-        public async Task<IActionResult> Index(AppointmentStatus? status = null)
+        public async Task<IActionResult> Index(AppointmentStatus? status = null, int? veterinarianId = null)
         {
             var userId = _userManager.GetUserId(User)!;
             var appointments = await _appointmentService.GetAppointmentsForUserAsync(
                 userId, IsAdmin, IsVeterinarian, status);
 
+            if (veterinarianId.HasValue)
+            {
+                appointments = appointments
+                    .Where(a => a.VeterinarianId == veterinarianId.Value)
+                    .ToList();
+            }
+
+            if (IsAdmin)
+            {
+                var vets = await _context.Veterinarians
+                    .OrderBy(v => v.FullName)
+                    .Select(v => new { v.Id, Display = $"Dr. {v.FullName} ({v.Specialty})" })
+                    .ToListAsync();
+                ViewBag.VeterinarianFilter = new SelectList(vets, "Id", "Display", veterinarianId);
+            }
+
             ViewBag.SelectedStatus = status;
+            ViewBag.SelectedVeterinarianId = veterinarianId;
             return View(appointments);
         }
 
@@ -61,11 +78,13 @@ namespace VeterinerKlinigiMVC.Controllers
         }
 
         // GET: Appointments/Create
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(int? veterinarianId = null, int? serviceId = null)
         {
-            await LoadBookingDropdownsAsync();
+            await LoadBookingDropdownsAsync(selectedServiceId: serviceId, selectedVetId: veterinarianId);
             return View(new AppointmentCreateViewModel
             {
+                VeterinarianId = veterinarianId ?? 0,
+                ServiceId = serviceId ?? 0,
                 Date = DateTime.Today.AddDays(1),
                 Time = "10:00"
             });

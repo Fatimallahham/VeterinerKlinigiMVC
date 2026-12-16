@@ -4,26 +4,33 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 
-<ul class="navbar-nav">
+<ul class="navbar-nav align-items-lg-center gap-2">
     @if (SignInManager.IsSignedIn(User))
     {
+        var currentUser = await UserManager.GetUserAsync(User);
+        var displayName = !string.IsNullOrWhiteSpace(currentUser?.FullName)
+            ? currentUser.FullName
+            : User.Identity?.Name;
+        var roleLabel = User.IsInRole("Admin")
+            ? "Admin"
+            : User.IsInRole("Veteriner")
+                ? "Veteriner"
+                : "Üye";
+
         <li class="nav-item">
-            <a class="nav-link text-dark"
-               asp-area="Identity"
-               asp-page="/Account/Manage/Index"
-               title="Manage">
-                Hello @User.Identity?.Name!
+            <a class="dp-nav-pill" asp-area="Identity" asp-page="/Account/Manage/Index" title="Hesabım">
+                <span>@displayName</span>
+                <span class="dp-role-chip">@roleLabel</span>
             </a>
         </li>
 
         <li class="nav-item">
-            <form class="form-inline"
+            <form class="d-inline"
                   asp-area="Identity"
                   asp-page="/Account/Logout"
                   asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                <button type="submit"
-                        class="nav-link btn btn-link text-dark">
-                    Logout
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    Çıkış
                 </button>
             </form>
         </li>
@@ -31,18 +38,14 @@
     else
     {
         <li class="nav-item">
-            <a class="nav-link text-dark"
-               asp-area="Identity"
-               asp-page="/Account/Register">
-                Register
+            <a class="dp-nav-pill" asp-area="Identity" asp-page="/Account/Login">
+                Giriş Yap
             </a>
         </li>
 
         <li class="nav-item">
-            <a class="nav-link text-dark"
-               asp-area="Identity"
-               asp-page="/Account/Login">
-                Login
+            <a class="dp-nav-pill-primary" asp-area="Identity" asp-page="/Account/Register">
+                Üye Ol
             </a>
         </li>
     }

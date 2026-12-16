@@ -2,73 +2,138 @@
 
 @{
     ViewData["Title"] = "Ciro ve Randevu Raporu";
+    var maxRevenue = Model.ByService.Any() ? Math.Max(1m, Model.ByService.Max(x => x.TotalRevenue)) : 1m;
 }
 
-<h1>Hizmet Türüne Göre Randevu ve Ciro Raporu</h1>
-<hr />
+<div class="dp-page-header">
+    <div>
+        <h1>Hizmet Türüne Göre Randevu ve Ciro Raporu</h1>
+        <p>LINQ <code>GroupBy</code> sorgusu ve <code>GET /api/reports/revenue</code> REST API ucu ile dinamik gelir analizi.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">Admin Paneline Dön</a>
+</div>
 
-<form method="get" class="row g-3 mb-4">
-    <div class="col-md-4">
-        <label class="form-label">Başlangıç Tarihi</label>
-        <input type="date" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" class="form-control" />
-    </div>
-    <div class="col-md-4">
-        <label class="form-label">Bitiş Tarihi</label>
-        <input type="date" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" class="form-control" />
-    </div>
-    <div class="col-md-4 d-flex align-items-end gap-2">
-        <button type="submit" class="btn btn-primary">Filtrele</button>
-        <a asp-action="Reports" class="btn btn-secondary">Temizle</a>
-    </div>
-</form>
+<div class="dp-filter-bar mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Başlangıç Tarihi</label>
+            <input type="date" id="repStartDate" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Bitiş Tarihi</label>
+            <input type="date" id="repEndDate" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filtrele</button>
+            <button type="button" id="fetchApiJsonBtn" class="btn btn-info">API JSON Gör</button>
+            <a asp-action="Reports" class="btn btn-secondary">Temizle</a>
+        </div>
+    </form>
+</div>
 
-<div class="row mb-4">
+<div class="row g-4 mb-4">
     <div class="col-md-6">
-        <div class="alert alert-info mb-0">
-            <strong>Toplam Geçerli Randevu:</strong> @Model.GrandTotalAppointments
+        <div class="dp-kpi-card is-lavender">
+            <div class="dp-kpi-label">Toplam Geçerli Randevu</div>
+            <div class="dp-kpi-value">@Model.GrandTotalAppointments</div>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="alert alert-success mb-0">
-            <strong>Toplam Onaylı / Tamamlanan Ciro:</strong> @Model.GrandTotalRevenue.ToString("N2") TL
+        <div class="dp-kpi-card">
+            <div class="dp-kpi-label">Toplam Onaylı / Tamamlanan Ciro</div>
+            <div class="dp-kpi-value" style="color: var(--dp-purple);">@Model.GrandTotalRevenue.ToString("N2") TL</div>
         </div>
     </div>
 </div>
 
 @if (!Model.ByService.Any())
 {
-    <div class="alert alert-warning">Seçilen tarih aralığında raporlanacak randevu bulunamadı.</div>
+    <div class="card text-center py-5">
+        <div class="card-body">
+            <h5 class="mb-1">Raporlanacak randevu bulunamadı</h5>
+            <p class="mb-0">Seçilen tarih aralığında geçerli randevu kaydı yok.</p>
+        </div>
+    </div>
 }
 else
 {
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Hizmet Adı</th>
-                <th>Toplam Randevu</th>
-                <th>Bekleyen</th>
-                <th>Onaylanan</th>
-                <th>Tamamlanan</th>
-                <th>Toplam Ciro (TL)</th>
-            </tr>
-        </thead>
-        <tbody>
+    <div class="card mb-4">
+        <div class="card-header">Hizmet Bazlı Gelir Dağılımı</div>
+        <div class="card-body">
             @foreach (var row in Model.ByService)
             {
-                <tr>
-                    <td class="fw-semibold">@row.ServiceName</td>
-                    <td>@row.TotalAppointments</td>
-                    <td>@row.PendingAppointments</td>
-                    <td>@row.ApprovedAppointments</td>
-                    <td>@row.CompletedAppointments</td>
-                    <td class="fw-bold text-success">@row.TotalRevenue.ToString("N2") TL</td>
-                </tr>
+                var pct = (int)Math.Round((row.TotalRevenue / maxRevenue) * 100m);
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small fw-semibold mb-1">
+                        <span>@row.ServiceName (@row.TotalAppointments randevu)</span>
+                        <span style="color: var(--dp-purple);">@row.TotalRevenue.ToString("N2") TL</span>
+                    </div>
+                    <div class="dp-bar-track">
+                        <div class="dp-bar-fill" style="width: @pct%;"></div>
+                    </div>
+                </div>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
+
+    <div class="table-responsive mb-4">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Hizmet Adı</th>
+                    <th>Toplam Randevu</th>
+                    <th>Bekleyen</th>
+                    <th>Onaylanan</th>
+                    <th>Tamamlanan</th>
+                    <th>Toplam Ciro (TL)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.ByService)
+                {
+                    <tr>
+                        <td class="fw-bold">@row.ServiceName</td>
+                        <td>@row.TotalAppointments</td>
+                        <td><span class="badge bg-warning text-dark">@row.PendingAppointments</span></td>
+                        <td><span class="badge bg-success">@row.ApprovedAppointments</span></td>
+                        <td><span class="badge bg-primary">@row.CompletedAppointments</span></td>
+                        <td class="fw-bold" style="color: var(--dp-purple);">@row.TotalRevenue.ToString("N2") TL</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
-<p class="small text-muted">
-    REST API ucu: <code>GET /api/reports/revenue</code>
-</p>
+<div id="apiJsonPanel" class="card d-none">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Canlı REST API Cevabı (<code>GET /api/reports/revenue</code>)</span>
+        <span class="badge bg-success" id="apiJsonStatus">200 OK</span>
+    </div>
+    <div class="card-body">
+        <pre class="dp-code-box mb-0" id="apiJsonOutput"></pre>
+    </div>
+</div>
 
+@section Scripts {
+    <script>
+        document.getElementById('fetchApiJsonBtn').addEventListener('click', async () => {
+            const s = document.getElementById('repStartDate').value;
+            const e = document.getElementById('repEndDate').value;
+            const params = new URLSearchParams();
+            if (s) params.append('startDate', s);
+            if (e) params.append('endDate', e);
+
+            const panel = document.getElementById('apiJsonPanel');
+            const out = document.getElementById('apiJsonOutput');
+            const statusEl = document.getElementById('apiJsonStatus');
+            panel.classList.remove('d-none');
+            out.textContent = 'Yükleniyor...';
+
+            const res = await fetch('/api/reports/revenue?' + params.toString());
+            statusEl.textContent = `${res.status} ${res.statusText}`;
+            const data = await res.json();
+            out.textContent = JSON.stringify(data, null, 2);
+        });
+    </script>
+}

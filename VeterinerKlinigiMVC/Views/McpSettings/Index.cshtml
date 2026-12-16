@@ -1,50 +1,152 @@
 @model VeterinerKlinigiMVC.Models.ViewModels.McpSettingsViewModel
 
 @{
-    ViewData["Title"] = "MCP ve REST API Ayarları";
+    ViewData["Title"] = "MCP ve API Ayarları";
 }
 
-<h1>MCP (Model Context Protocol) ve API Anahtarım</h1>
-<p class="text-muted">
-    Bu kişisel anahtarı MCP Inspector, Claude Desktop veya VS Code MCP istemcisinde kullanarak yapay zekâ asistanının yalnızca sizin verilerinize güvenli şekilde erişmesini sağlayabilirsiniz.
-</p>
-<hr />
+<div class="dp-page-header">
+    <div>
+        <h1>MCP (Model Context Protocol) &amp; REST API</h1>
+        <p>Yetkilendirilmiş MCP sunucusu (<code>/mcp</code>) araçlarını kişisel anahtarınızla MCP Inspector, Claude Desktop veya VS Code üzerinden bağlayabilir ve aşağıdan canlı test edebilirsiniz.</p>
+    </div>
+    <span class="badge bg-success fs-6 px-3 py-2">5 MCP Aracı Aktif</span>
+</div>
 
-<div class="card mb-4">
-    <div class="card-header fw-bold">Kişisel MCP Bağlantı Bilgileriniz</div>
-    <div class="card-body">
-        <dl class="row">
-            <dt class="col-sm-3">Hesap</dt>
-            <dd class="col-sm-9">@Model.UserEmail (@string.Join(", ", Model.UserRoles))</dd>
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">Kişisel MCP Bağlantı Bilgileriniz</div>
+            <div class="card-body">
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Hesap &amp; Roller</dt>
+                    <dd class="col-sm-8">@Model.UserEmail <span class="badge bg-primary ms-1">@string.Join(", ", Model.UserRoles)</span></dd>
 
-            <dt class="col-sm-3">MCP Sunucu Adresi</dt>
-            <dd class="col-sm-9"><code>@Model.McpEndpointUrl</code></dd>
+                    <dt class="col-sm-4">MCP Sunucu Ucu</dt>
+                    <dd class="col-sm-8"><code>@Model.McpEndpointUrl</code></dd>
 
-            <dt class="col-sm-3">Authorization Başlığı</dt>
-            <dd class="col-sm-9">
-                <div class="input-group">
-                    <input type="text" class="form-control font-monospace" id="tokenInput" value="Bearer @Model.ApiToken" readonly />
-                    <button class="btn btn-outline-secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('tokenInput').value)">Kopyala</button>
-                </div>
-            </dd>
-        </dl>
+                    <dt class="col-sm-4">Authorization Başlığı</dt>
+                    <dd class="col-sm-8">
+                        <div class="input-group">
+                            <input type="text" class="form-control font-monospace" id="tokenInput" value="Bearer @Model.ApiToken" readonly />
+                            <button class="btn btn-primary" type="button" id="copyTokenBtn">Kopyala</button>
+                        </div>
+                    </dd>
+                </dl>
 
-        <form asp-action="Regenerate" method="post" class="mt-3">
-            <button type="submit" class="btn btn-warning">Yeni Anahtar Oluştur (Eskisini İptal Et)</button>
-        </form>
+                <form asp-action="Regenerate" method="post">
+                    <button type="submit" class="btn btn-warning btn-sm">Yeni Anahtar Oluştur (Eskisini İptal Et)</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">Sunulan MCP Araçları (Aynı Servis Katmanı)</div>
+            <div class="card-body small">
+                <ul class="mb-0 d-flex flex-column gap-2">
+                    <li><code>hizmetleri_listele</code> — Aktif hizmetleri, süre ve ücretlerini listeler.</li>
+                    <li><code>evcil_hayvanlarim</code> — Yalnızca oturum açmış kullanıcının hayvanlarını döner.</li>
+                    <li><code>uygun_saatler(hizmetId, tarih)</code> — O gün boş olan hekim ve saatleri listeler.</li>
+                    <li><code>asi_takvimi(hayvanAdi)</code> — Hayvanın geçmiş ve yaklaşan aşılarını döner.</li>
+                    <li><code>randevu_olustur(...)</code> <span class="badge bg-warning text-dark">Veri Yazan</span> — “Bekliyor” randevu oluşturur; çakışma varsa nedenini açıklar.</li>
+                </ul>
+            </div>
+        </div>
     </div>
 </div>
 
+<!-- Canlı MCP JSON-RPC 2.0 Test Paneli -->
 <div class="card">
-    <div class="card-header fw-bold">Sunulan MCP Araçları</div>
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>Canlı MCP Sunucu Test Paneli (<code>POST /mcp</code>)</span>
+        <span class="badge bg-info" id="mcpHttpStatus">Hazır</span>
+    </div>
     <div class="card-body">
-        <ul>
-            <li><code>hizmetleri_listele</code>: Klinikteki aktif hizmetleri, süre ve ücretlerini listeler.</li>
-            <li><code>evcil_hayvanlarim</code>: Yalnızca oturum açmış kullanıcının kayıtlı evcil hayvanlarını döndürür.</li>
-            <li><code>uygun_saatler(hizmetId, tarih)</code>: Belirli bir hizmet ve tarihte boş olan hekim ve saatleri listeler.</li>
-            <li><code>asi_takvimi(hayvanAdi)</code>: Evcil hayvanın geçmiş ve yaklaşan aşı kayıtlarını getirir.</li>
-            <li><code>randevu_olustur(evcilHayvanId, hizmetId, veterinerId, tarihSaat, notlar?)</code>: "Bekliyor" durumunda randevu oluşturur; çakışma veya müsaitlik sorunu varsa nedenini açıklar.</li>
-        </ul>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-primary btn-sm mcp-quick-btn" data-action="tools/list">1. tools/list</button>
+            <button type="button" class="btn btn-secondary btn-sm mcp-quick-btn" data-action="hizmetleri_listele">2. hizmetleri_listele</button>
+            <button type="button" class="btn btn-secondary btn-sm mcp-quick-btn" data-action="evcil_hayvanlarim">3. evcil_hayvanlarim</button>
+            <button type="button" class="btn btn-secondary btn-sm mcp-quick-btn" data-action="uygun_saatler">4. uygun_saatler</button>
+            <button type="button" class="btn btn-secondary btn-sm mcp-quick-btn" data-action="asi_takvimi">5. asi_takvimi</button>
+            <button type="button" class="btn btn-outline-primary btn-sm mcp-quick-btn" data-action="randevu_olustur">6. randevu_olustur (Yazma)</button>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <label class="form-label small">JSON-RPC 2.0 İstek Gövdesi</label>
+                <textarea id="mcpRequestBody" class="form-control font-monospace" rows="10">{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list"
+}</textarea>
+                <div class="mt-2 d-flex gap-2">
+                    <button type="button" id="sendMcpBtn" class="btn btn-primary btn-sm">Yetkili İstek Gönder (Bearer Token)</button>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <label class="form-label small">Sunucu Cevabı</label>
+                <pre id="mcpResponseOutput" class="dp-code-box mb-0">Test etmek için yukarıdaki araç butonlarından birine tıklayın ve "Yetkili İstek Gönder" butonuna basın.</pre>
+            </div>
+        </div>
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        (function () {
+            const tokenValue = document.getElementById('tokenInput').value;
+            const reqBox = document.getElementById('mcpRequestBody');
+            const resBox = document.getElementById('mcpResponseOutput');
+            const statusBadge = document.getElementById('mcpHttpStatus');
+
+            document.getElementById('copyTokenBtn').addEventListener('click', () => {
+                navigator.clipboard.writeText(tokenValue);
+                document.getElementById('copyTokenBtn').textContent = 'Kopyalandı!';
+                setTimeout(() => document.getElementById('copyTokenBtn').textContent = 'Kopyala', 1500);
+            });
+
+            const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+            const templates = {
+                'tools/list': { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+                'hizmetleri_listele': { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'hizmetleri_listele', arguments: {} } },
+                'evcil_hayvanlarim': { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'evcil_hayvanlarim', arguments: {} } },
+                'uygun_saatler': { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'uygun_saatler', arguments: { hizmetId: 1, tarih: tomorrow } } },
+                'asi_takvimi': { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'asi_takvimi', arguments: { hayvanAdi: 'Pamuk' } } },
+                'randevu_olustur': { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'randevu_olustur', arguments: { evcilHayvanId: 1, hizmetId: 1, veterinerId: 1, tarihSaat: `${tomorrow} 10:00`, notlar: 'MCP testi' } } }
+            };
+
+            document.querySelectorAll('.mcp-quick-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    reqBox.value = JSON.stringify(templates[btn.dataset.action], null, 2);
+                });
+            });
+
+            document.getElementById('sendMcpBtn').addEventListener('click', async () => {
+                resBox.textContent = 'İstek gönderiliyor...';
+                try {
+                    const res = await fetch('/mcp', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': tokenValue
+                        },
+                        body: reqBox.value
+                    });
+
+                    statusBadge.textContent = `HTTP ${res.status}`;
+                    statusBadge.className = res.ok ? 'badge bg-success' : 'badge bg-danger';
+                    const text = await res.text();
+                    try {
+                        resBox.textContent = JSON.stringify(JSON.parse(text), null, 2);
+                    } catch {
+                        resBox.textContent = text;
+                    }
+                } catch (e) {
+                    resBox.textContent = 'İstek gönderilirken hata oluştu: ' + e.message;
+                }
+            });
+        })();
+    </script>
+}
