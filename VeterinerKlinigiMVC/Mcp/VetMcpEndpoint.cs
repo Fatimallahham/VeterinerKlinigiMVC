@@ -113,13 +113,15 @@ namespace VeterinerKlinigiMVC.Mcp
 
                     var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
                     var isAdmin = httpContext.User.IsInRole("Admin");
-                    var isStaff = isAdmin || httpContext.User.IsInRole("Veteriner");
+                    var isVeterinarian = httpContext.User.IsInRole("Veteriner");
+                    var isStaff = isAdmin || isVeterinarian;
 
                     var (text, isError) = await InvokeToolAsync(
                         toolName,
                         args,
                         userId,
                         isAdmin,
+                        isVeterinarian,
                         isStaff,
                         appointmentService,
                         vaccinationService,
@@ -144,6 +146,7 @@ namespace VeterinerKlinigiMVC.Mcp
             JsonElement args,
             string userId,
             bool isAdmin,
+            bool isVeterinarian,
             bool isStaff,
             IAppointmentService appointmentService,
             IVaccinationService vaccinationService,
@@ -189,7 +192,7 @@ namespace VeterinerKlinigiMVC.Mcp
                     if (!TryGetString(args, "hayvanAdi", out var hayvanAdi) || string.IsNullOrWhiteSpace(hayvanAdi))
                         return ("'hayvanAdi' parametresi zorunludur.", true);
 
-                    var result = await vaccinationService.GetScheduleByPetNameAsync(hayvanAdi, userId, isStaff);
+                    var result = await vaccinationService.GetScheduleByPetNameAsync(hayvanAdi, userId, isAdmin, isVeterinarian);
                     if (!result.Success)
                         return (result.ErrorMessage ?? "Aşı takvimi bulunamadı.", true);
 

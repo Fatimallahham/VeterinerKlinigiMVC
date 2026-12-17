@@ -6,6 +6,7 @@ using System.Globalization;
 using VeterinerKlinigiMVC.Authentication;
 using VeterinerKlinigiMVC.Data;
 using VeterinerKlinigiMVC.Mcp;
+using VeterinerKlinigiMVC.ModelBinding;
 using VeterinerKlinigiMVC.Models;
 using VeterinerKlinigiMVC.Services;
 
@@ -66,8 +67,11 @@ builder.Services.AddScoped<IVaccinationService, VaccinationService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IApiTokenService, ApiTokenService>();
 
-// MVC ve API servisleri
-builder.Services.AddControllersWithViews();
+// MVC ve API servisleri (hem nokta hem virgül ondalık desteği)
+builder.Services.AddControllersWithViews(options =>
+{
+    options.ModelBinderProviders.Insert(0, new FlexibleDecimalModelBinderProvider());
+});
 
 // Türkçe dil ve kültür ayarları
 var culture = new CultureInfo("tr-TR");

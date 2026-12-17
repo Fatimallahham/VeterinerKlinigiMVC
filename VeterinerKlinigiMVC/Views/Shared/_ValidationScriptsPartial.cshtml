@@ -2,22 +2,32 @@
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
 
 <script>
-    $.validator.methods.number = function(value, element) {
+    // Hem nokta (5.5) hem virgül (5,5) ondalık sayıları kabul et
+    $.validator.methods.number = function (value, element) {
         return this.optional(element) ||
-            /^-?\d+(,\d+)?$/.test(value);
+            /^-?\d+([.,]\d+)?$/.test(value.trim());
     };
 
-    $.validator.methods.range = function(value, element, param) {
-        var number = Number(value.replace(",", "."));
-
+    $.validator.methods.range = function (value, element, param) {
+        var number = Number(value.trim().replace(",", "."));
         return this.optional(element) ||
-            (number >= param[0] && number <= param[1]);
+            (!isNaN(number) && number >= param[0] && number <= param[1]);
+    };
+
+    $.validator.methods.min = function (value, element, param) {
+        var number = Number(value.trim().replace(",", "."));
+        return this.optional(element) || (!isNaN(number) && number >= param);
+    };
+
+    $.validator.methods.max = function (value, element, param) {
+        var number = Number(value.trim().replace(",", "."));
+        return this.optional(element) || (!isNaN(number) && number <= param);
     };
 
     // Türkçe doğrulama mesajları
     $.extend($.validator.messages, {
         required: "Bu alan zorunludur.",
-        number: "Lütfen geçerli bir sayı giriniz.",
+        number: "Lütfen geçerli bir sayı giriniz (Örn: 5,5 veya 5.5).",
         min: $.validator.format("Lütfen en az {0} değerini giriniz."),
         max: $.validator.format("Lütfen en fazla {0} değerini giriniz."),
         range: $.validator.format("Lütfen {0} ile {1} arasında bir değer giriniz.")

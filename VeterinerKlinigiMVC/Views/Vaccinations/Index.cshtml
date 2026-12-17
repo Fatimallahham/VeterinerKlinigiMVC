@@ -2,19 +2,43 @@
 
 @{
     ViewData["Title"] = "Aşı Takibi";
-    var isStaff = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+    var isAdmin = User.IsInRole("Admin");
+    var isVet = User.IsInRole("Veteriner") && !isAdmin;
+    var isStaff = isAdmin || isVet;
+    var currentVetName = ViewBag.CurrentVetName as string;
+    var noLinkedProfile = ViewBag.NoLinkedVetProfile as bool? == true;
 }
 
 <div class="dp-page-header">
     <div>
-        <h1>Aşı Takibi ve Dijital Karne</h1>
-        <p>Evcil hayvanların geçmiş aşı kayıtlarını ve yaklaşan doz tarihlerini görüntüleyin veya REST API üzerinden ada göre sorgulayın.</p>
+        <h1>@(isVet ? "Aşı Takvimim" : "Aşı Takibi ve Dijital Karne")</h1>
+        <p>
+            @if (isVet && !string.IsNullOrWhiteSpace(currentVetName))
+            {
+                <span><strong>Dr. @currentVetName</strong> — Yalnızca kendi adınıza kayıtlı aşı takvimini ve yaklaşan dozları görüntülüyorsunuz.</span>
+            }
+            else if (isAdmin)
+            {
+                <span>Klinikteki tüm evcil hayvanların geçmiş aşı kayıtlarını ve yaklaşan doz tarihlerini yönetin.</span>
+            }
+            else
+            {
+                <span>Evcil hayvanlarınızın geçmiş aşı kayıtlarını ve yaklaşan doz tarihlerini görüntüleyin veya REST API üzerinden ada göre sorgulayın.</span>
+            }
+        </p>
     </div>
-    @if (isStaff)
+    @if (isStaff && !noLinkedProfile)
     {
         <a asp-action="Create" class="btn btn-primary">+ Yeni Aşı Kaydı Ekle</a>
     }
 </div>
+
+@if (noLinkedProfile)
+{
+    <div class="alert alert-warning mb-4">
+        Hesabınız henüz bir veteriner hekim profiline bağlı değil. Yalnızca kendi adınıza kayıtlı aşıları görebilmek için yöneticiden hesabınızı <strong>Veteriner Yönetimi</strong> ekranından profilinize bağlamasını isteyin.
+    </div>
+}
 
 <!-- REST API Aşı Takvimi Sorgulama Kutusu -->
 <div class="dp-filter-bar mb-4">

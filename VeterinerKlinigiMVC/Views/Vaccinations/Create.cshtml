@@ -41,9 +41,18 @@
 
             <div class="mb-3">
                 <label asp-for="VeterinarianId" class="form-label"></label>
-                <select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select">
-                    <option value="">-- Hekim Seçiniz (İsteğe Bağlı) --</option>
-                </select>
+                @if (ViewBag.LockedVeterinarianName != null)
+                {
+                    <input type="hidden" asp-for="VeterinarianId" />
+                    <input type="text" class="form-control" value="Dr. @ViewBag.LockedVeterinarianName" readonly />
+                    <small class="text-muted">Aşı kaydı otomatik olarak kendi adınıza tanımlanır.</small>
+                }
+                else
+                {
+                    <select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select">
+                        <option value="">-- Hekim Seçiniz --</option>
+                    </select>
+                }
             </div>
 
             <div class="mb-3">

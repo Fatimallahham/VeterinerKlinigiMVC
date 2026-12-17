@@ -79,6 +79,24 @@ namespace VeterinerKlinigiMVC.Controllers
             if (pet == null)
                 return NotFound();
 
+            // Veteriner (Admin değilse) yalnızca kendi adına kayıtlı aşıları ve randevuları görebilir
+            if (!User.IsInRole("Admin") && User.IsInRole("Veteriner"))
+            {
+                var currentVetId = await _context.Veterinarians
+                    .AsNoTracking()
+                    .Where(v => v.UserId == userId)
+                    .Select(v => (int?)v.Id)
+                    .FirstOrDefaultAsync();
+
+                pet.Vaccinations = currentVetId.HasValue
+                    ? pet.Vaccinations.Where(v => v.VeterinarianId == currentVetId.Value).ToList()
+                    : new List<Vaccination>();
+
+                pet.Appointments = currentVetId.HasValue
+                    ? pet.Appointments.Where(a => a.VeterinarianId == currentVetId.Value).ToList()
+                    : new List<Appointment>();
+            }
+
             return View(pet);
         }
 

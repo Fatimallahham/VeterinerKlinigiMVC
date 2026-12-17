@@ -7,9 +7,9 @@ namespace VeterinerKlinigiMVC.Services
 {
     public interface IVaccinationService
     {
-        Task<List<VaccinationDto>> GetVaccinationsForUserAsync(string userId, bool isStaff, int? petId = null);
-        Task<ServiceResult<PetVaccinationScheduleDto>> GetScheduleByPetIdAsync(int petId, string userId, bool isStaff);
-        Task<ServiceResult<List<PetVaccinationScheduleDto>>> GetScheduleByPetNameAsync(string petName, string userId, bool isStaff);
+        Task<List<VaccinationDto>> GetVaccinationsForUserAsync(string userId, bool isAdmin, bool isVeterinarian, int? petId = null);
+        Task<ServiceResult<PetVaccinationScheduleDto>> GetScheduleByPetIdAsync(int petId, string userId, bool isAdmin, bool isVeterinarian);
+        Task<ServiceResult<List<PetVaccinationScheduleDto>>> GetScheduleByPetNameAsync(string petName, string userId, bool isAdmin, bool isVeterinarian);
     }
 
     public class VaccinationService : IVaccinationService
@@ -21,7 +21,20 @@ namespace VeterinerKlinigiMVC.Services
             _context = context;
         }
 
-        public async Task<List<VaccinationDto>> GetVaccinationsForUserAsync(string userId, bool isStaff, int? petId = null)
+        private async Task<int?> GetVeterinarianIdAsync(string userId)
+        {
+            return await _context.Veterinarians
+                .AsNoTracking()
+                .Where(v => v.UserId == userId)
+                .Select(v => (int?)v.Id)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<List<VaccinationDto>> GetVaccinationsForUserAsync(
+            string userId,
+            bool isAdmin,
+            bool isVeterinarian,
+            int? petId = null)
         {
             var query = _context.Vaccinations
                 .AsNoTracking()
@@ -29,9 +42,20 @@ namespace VeterinerKlinigiMVC.Services
                 .Include(v => v.Veterinarian)
                 .AsQueryable();
 
-            if (!isStaff)
+            if (!isAdmin)
             {
-                query = query.Where(v => v.Pet.OwnerId == userId);
+                if (isVeterinarian)
+                {
+                    var vetId = await GetVeterinarianIdAsync(userId);
+                    if (!vetId.HasValue)
+                        return new List<VaccinationDto>();
+
+                    query = query.Where(v => v.VeterinarianId == vetId.Value);
+                }
+                else
+                {
+                    query = query.Where(v => v.Pet.OwnerId == userId);
+                }
             }
 
             if (petId.HasValue)
@@ -49,7 +73,8 @@ namespace VeterinerKlinigiMVC.Services
         public async Task<ServiceResult<PetVaccinationScheduleDto>> GetScheduleByPetIdAsync(
             int petId,
             string userId,
-            bool isStaff)
+            bool isAdmin,
+            bool isVeterinarian)
         {
             var pet = await _context.Pets
                 .AsNoTracking()
@@ -62,9 +87,32 @@ namespace VeterinerKlinigiMVC.Services
                 return ServiceResult<PetVaccinationScheduleDto>.Fail("Evcil hayvan bulunamadı.", 404);
             }
 
-            if (!isStaff && pet.OwnerId != userId)
+            if (!isAdmin)
             {
-                return ServiceResult<PetVaccinationScheduleDto>.Fail("Bu evcil hayvanın aşı kayıtlarını görüntüleme yetkiniz yok.", 403);
+                if (isVeterinarian)
+                {
+                    var vetId = await GetVeterinarianIdAsync(userId);
+                    if (!vetId.HasValue)
+                    {
+                        return ServiceResult<PetVaccinationScheduleDto>.Fail(
+                            "Hesabınıza bağlı bir veteriner profili bulunamadı.", 403);
+                    }
+
+                    pet.Vaccinations = pet.Vaccinations
+                        .Where(v => v.VeterinarianId == vetId.Value)
+                        .ToList();
+
+                    if (!pet.Vaccinations.Any())
+                    {
+                        return ServiceResult<PetVaccinationScheduleDto>.Fail(
+                            "Bu evcil hayvan için sizin adınıza kayıtlı aşı bulunmamaktadır.", 403);
+                    }
+                }
+                else if (pet.OwnerId != userId)
+                {
+                    return ServiceResult<PetVaccinationScheduleDto>.Fail(
+                        "Bu evcil hayvanın aşı kayıtlarını görüntüleme yetkiniz yok.", 403);
+                }
             }
 
             return ServiceResult<PetVaccinationScheduleDto>.Ok(BuildSchedule(pet));
@@ -73,7 +121,8 @@ namespace VeterinerKlinigiMVC.Services
         public async Task<ServiceResult<List<PetVaccinationScheduleDto>>> GetScheduleByPetNameAsync(
             string petName,
             string userId,
-            bool isStaff)
+            bool isAdmin,
+            bool isVeterinarian)
         {
             if (string.IsNullOrWhiteSpace(petName))
             {
@@ -88,9 +137,24 @@ namespace VeterinerKlinigiMVC.Services
                     .ThenInclude(v => v.Veterinarian)
                 .Where(p => p.Name.ToLower().Contains(normalized));
 
-            if (!isStaff)
+            int? vetId = null;
+            if (!isAdmin)
             {
-                query = query.Where(p => p.OwnerId == userId);
+                if (isVeterinarian)
+                {
+                    vetId = await GetVeterinarianIdAsync(userId);
+                    if (!vetId.HasValue)
+                    {
+                        return ServiceResult<List<PetVaccinationScheduleDto>>.Fail(
+                            "Hesabınıza bağlı bir veteriner profili bulunamadı.", 403);
+                    }
+
+                    query = query.Where(p => p.Vaccinations.Any(v => v.VeterinarianId == vetId.Value));
+                }
+                else
+                {
+                    query = query.Where(p => p.OwnerId == userId);
+                }
             }
 
             var pets = await query
@@ -99,8 +163,20 @@ namespace VeterinerKlinigiMVC.Services
 
             if (!pets.Any())
             {
-                return ServiceResult<List<PetVaccinationScheduleDto>>.Fail(
-                    $"'{petName}' adına sahip kayıtlı evcil hayvanınız bulunamadı.", 404);
+                var msg = isVeterinarian && !isAdmin
+                    ? $"'{petName}' adlı evcil hayvan için sizin adınıza kayıtlı aşı bulunamadı."
+                    : $"'{petName}' adına sahip kayıtlı evcil hayvanınız bulunamadı.";
+                return ServiceResult<List<PetVaccinationScheduleDto>>.Fail(msg, 404);
+            }
+
+            if (isVeterinarian && !isAdmin && vetId.HasValue)
+            {
+                foreach (var p in pets)
+                {
+                    p.Vaccinations = p.Vaccinations
+                        .Where(v => v.VeterinarianId == vetId.Value)
+                        .ToList();
+                }
             }
 
             var schedules = pets.Select(BuildSchedule).ToList();
@@ -156,4 +232,3 @@ namespace VeterinerKlinigiMVC.Services
         }
     }
 }
-

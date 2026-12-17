@@ -20,7 +20,8 @@ namespace VeterinerKlinigiMVC.Controllers.Api
         }
 
         private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        private bool IsStaff => User.IsInRole("Admin") || User.IsInRole("Veteriner");
+        private bool IsAdmin => User.IsInRole("Admin");
+        private bool IsVeterinarian => User.IsInRole("Veteriner");
 
         // GET: api/vaccinations/pet/5
         [HttpGet("pet/{petId:int}")]
@@ -29,7 +30,7 @@ namespace VeterinerKlinigiMVC.Controllers.Api
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<PetVaccinationScheduleDto>> GetByPetId(int petId)
         {
-            var result = await _vaccinationService.GetScheduleByPetIdAsync(petId, CurrentUserId, IsStaff);
+            var result = await _vaccinationService.GetScheduleByPetIdAsync(petId, CurrentUserId, IsAdmin, IsVeterinarian);
             if (!result.Success)
             {
                 return StatusCode(result.StatusCode, new { message = result.ErrorMessage });
@@ -45,7 +46,7 @@ namespace VeterinerKlinigiMVC.Controllers.Api
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<List<PetVaccinationScheduleDto>>> GetByPetName([FromQuery] string petName)
         {
-            var result = await _vaccinationService.GetScheduleByPetNameAsync(petName, CurrentUserId, IsStaff);
+            var result = await _vaccinationService.GetScheduleByPetNameAsync(petName, CurrentUserId, IsAdmin, IsVeterinarian);
             if (!result.Success)
             {
                 return StatusCode(result.StatusCode, new { message = result.ErrorMessage });

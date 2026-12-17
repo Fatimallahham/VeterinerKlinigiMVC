@@ -22,7 +22,19 @@ namespace VeterinerKlinigiMVC.Controllers
             _userManager = userManager;
         }
 
-        private bool IsStaff => User.IsInRole("Admin") || User.IsInRole("Veteriner");
+        private bool IsAdmin => User.IsInRole("Admin");
+        private bool IsVeterinarian => User.IsInRole("Veteriner");
+
+        private async Task<Veterinarian?> GetCurrentVeterinarianAsync()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+                return null;
+
+            return await _context.Veterinarians
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.UserId == userId);
+        }
 
         // GET: Vaccinations
         public async Task<IActionResult> Index(int? petId = null)
@@ -35,9 +47,25 @@ namespace VeterinerKlinigiMVC.Controllers
                 .Include(v => v.Veterinarian)
                 .AsQueryable();
 
-            if (!IsStaff)
+            if (!IsAdmin)
             {
-                query = query.Where(v => v.Pet.OwnerId == userId);
+                if (IsVeterinarian)
+                {
+                    var currentVet = await GetCurrentVeterinarianAsync();
+                    if (currentVet == null)
+                    {
+                        ViewBag.CurrentVetName = null;
+                        ViewBag.NoLinkedVetProfile = true;
+                        return View(new List<Vaccination>());
+                    }
+
+                    ViewBag.CurrentVetName = currentVet.FullName;
+                    query = query.Where(v => v.VeterinarianId == currentVet.Id);
+                }
+                else
+                {
+                    query = query.Where(v => v.Pet.OwnerId == userId);
+                }
             }
 
             if (petId.HasValue)
@@ -67,9 +95,20 @@ namespace VeterinerKlinigiMVC.Controllers
                 .Include(v => v.Veterinarian)
                 .Where(v => v.Id == id);
 
-            if (!IsStaff)
+            if (!IsAdmin)
             {
-                query = query.Where(v => v.Pet.OwnerId == userId);
+                if (IsVeterinarian)
+                {
+                    var currentVet = await GetCurrentVeterinarianAsync();
+                    if (currentVet == null)
+                        return Forbid();
+
+                    query = query.Where(v => v.VeterinarianId == currentVet.Id);
+                }
+                else
+                {
+                    query = query.Where(v => v.Pet.OwnerId == userId);
+                }
             }
 
             var vaccination = await query.FirstOrDefaultAsync();
@@ -83,10 +122,25 @@ namespace VeterinerKlinigiMVC.Controllers
         [Authorize(Roles = "Admin,Veteriner")]
         public async Task<IActionResult> Create(int? petId = null)
         {
-            await LoadDropdownsAsync(petId);
+            int? lockedVetId = null;
+            if (!IsAdmin && IsVeterinarian)
+            {
+                var currentVet = await GetCurrentVeterinarianAsync();
+                if (currentVet == null)
+                {
+                    TempData["ErrorMessage"] = "Aşı kaydı ekleyebilmek için hesabınızın bir veteriner profiline bağlı olması gerekir.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                lockedVetId = currentVet.Id;
+                ViewBag.LockedVeterinarianName = currentVet.FullName;
+            }
+
+            await LoadDropdownsAsync(petId, lockedVetId);
             return View(new Vaccination
             {
                 PetId = petId ?? 0,
+                VeterinarianId = lockedVetId,
                 DateAdministered = DateTime.Today,
                 NextDueDate = DateTime.Today.AddYears(1)
             });
@@ -99,6 +153,17 @@ namespace VeterinerKlinigiMVC.Controllers
         public async Task<IActionResult> Create(
             [Bind("PetId,VaccineName,DateAdministered,NextDueDate,VeterinarianId,Notes")] Vaccination vaccination)
         {
+            if (!IsAdmin && IsVeterinarian)
+            {
+                var currentVet = await GetCurrentVeterinarianAsync();
+                if (currentVet == null)
+                    return Forbid();
+
+                // Veteriner yalnızca kendi adına aşı kaydı oluşturabilir
+                vaccination.VeterinarianId = currentVet.Id;
+                ViewBag.LockedVeterinarianName = currentVet.FullName;
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Vaccinations.Add(vaccination);
@@ -123,6 +188,15 @@ namespace VeterinerKlinigiMVC.Controllers
             if (vaccination == null)
                 return NotFound();
 
+            if (!IsAdmin && IsVeterinarian)
+            {
+                var currentVet = await GetCurrentVeterinarianAsync();
+                if (currentVet == null || vaccination.VeterinarianId != currentVet.Id)
+                    return Forbid();
+
+                ViewBag.LockedVeterinarianName = currentVet.FullName;
+            }
+
             await LoadDropdownsAsync(vaccination.PetId, vaccination.VeterinarianId);
             return View(vaccination);
         }
@@ -141,6 +215,17 @@ namespace VeterinerKlinigiMVC.Controllers
             var existing = await _context.Vaccinations.FindAsync(id);
             if (existing == null)
                 return NotFound();
+
+            if (!IsAdmin && IsVeterinarian)
+            {
+                var currentVet = await GetCurrentVeterinarianAsync();
+                if (currentVet == null || existing.VeterinarianId != currentVet.Id)
+                    return Forbid();
+
+                // Veteriner kaydı başka bir hekime devredemez
+                vaccination.VeterinarianId = currentVet.Id;
+                ViewBag.LockedVeterinarianName = currentVet.FullName;
+            }
 
             if (ModelState.IsValid)
             {
@@ -176,6 +261,13 @@ namespace VeterinerKlinigiMVC.Controllers
             if (vaccination == null)
                 return NotFound();
 
+            if (!IsAdmin && IsVeterinarian)
+            {
+                var currentVet = await GetCurrentVeterinarianAsync();
+                if (currentVet == null || vaccination.VeterinarianId != currentVet.Id)
+                    return Forbid();
+            }
+
             return View(vaccination);
         }
 
@@ -188,6 +280,13 @@ namespace VeterinerKlinigiMVC.Controllers
             var vaccination = await _context.Vaccinations.FindAsync(id);
             if (vaccination == null)
                 return NotFound();
+
+            if (!IsAdmin && IsVeterinarian)
+            {
+                var currentVet = await GetCurrentVeterinarianAsync();
+                if (currentVet == null || vaccination.VeterinarianId != currentVet.Id)
+                    return Forbid();
+            }
 
             _context.Vaccinations.Remove(vaccination);
             await _context.SaveChangesAsync();
@@ -219,4 +318,3 @@ namespace VeterinerKlinigiMVC.Controllers
         }
     }
 }
-
