@@ -80,6 +80,16 @@ namespace VeterinerKlinigiMVC.Controllers
         // GET: Appointments/Create
         public async Task<IActionResult> Create(int? veterinarianId = null, int? serviceId = null)
         {
+            // Belirli bir hekim seçilip geldiyse ve hizmet seçilmediyse, o hekimin verdiği ilk aktif hizmeti otomatik seç
+            if (veterinarianId.HasValue && !serviceId.HasValue)
+            {
+                serviceId = await _context.VeterinarianServices
+                    .Where(vs => vs.VeterinarianId == veterinarianId.Value && vs.Service.IsActive)
+                    .OrderBy(vs => vs.ServiceId)
+                    .Select(vs => (int?)vs.ServiceId)
+                    .FirstOrDefaultAsync();
+            }
+
             await LoadBookingDropdownsAsync(selectedServiceId: serviceId, selectedVetId: veterinarianId);
             return View(new AppointmentCreateViewModel
             {

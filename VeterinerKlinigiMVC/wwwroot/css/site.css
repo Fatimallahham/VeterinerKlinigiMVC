@@ -878,6 +878,23 @@ hr {
 .dp-vet-avatar.v-1 { background: #DCF4EC; color: #175C46; }
 .dp-vet-avatar.v-2 { background: #FFEBD9; color: #7A3E0C; }
 .dp-vet-avatar.v-3 { background: #DFF0FF; color: #164A7A; }
+.dp-vet-avatar.v-4 { background: #FCE4F3; color: #7B1E57; }
+.dp-vet-avatar.v-5 { background: #E3F6F5; color: #155E63; }
+.dp-vet-avatar.v-6 { background: #FFF4D6; color: #7A5400; }
+.dp-vet-avatar.v-7 { background: #E5E7FF; color: #2A2E80; }
+
+.dp-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--dp-lavender-soft);
+  color: var(--dp-purple);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #DFD6FA;
+}
 
 .dp-vet-slot-card {
   background: #FFFFFF;
